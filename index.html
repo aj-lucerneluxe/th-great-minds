@@ -1,0 +1,2036 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TAG Heuer PH — Sales Intelligence</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root {
+  --bg:      #f5f5f5;
+  --bg2:     #ffffff;
+  --bg3:     #f0f0f0;
+  --gold:    #006b45;
+  --gold2:   #005a3a;
+  --goldd:   #008a55;
+  --goldf:   rgba(0,107,69,0.08);
+  --text:    #111111;
+  --text2:   #555555;
+  --text3:   #999999;
+  --border:  #e0e0e0;
+  --borderg: rgba(0,107,69,0.22);
+  --shadow:  0 1px 3px rgba(0,0,0,0.05),0 4px 14px rgba(0,0,0,0.04);
+  --font:    'Outfit',sans-serif;
+  --fontb:   'DM Sans',sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:var(--fontb);font-size:14px;line-height:1.5;min-height:100vh}
+
+/* ── HEADER ── */
+.hdr{background:var(--bg2);border-bottom:1px solid var(--border);padding:0 36px;display:flex;align-items:center;justify-content:space-between;height:64px;position:sticky;top:0;z-index:200}
+.brand{display:flex;align-items:center;gap:14px}
+
+.brand-ico svg{width:20px;height:20px}
+.brand-name{font-family:var(--font);font-size:17px;font-weight:600;letter-spacing:-.01em;color:var(--text)}
+.brand-sub{font-size:11px;color:var(--text3);margin-top:1px;letter-spacing:.02em}
+.hdr-r{display:flex;align-items:center;gap:16px}
+.live{display:flex;align-items:center;gap:6px;font-family:var(--font);font-size:12px;font-weight:500;color:var(--text2)}
+.live-dot{width:6px;height:6px;background:#006b45;border-radius:50%;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.upload-btn{display:flex;align-items:center;gap:7px;background:var(--goldf);border:1px solid var(--borderg);padding:7px 14px;border-radius:6px;font-family:var(--font);font-size:12px;font-weight:500;color:var(--gold);cursor:pointer;transition:all .18s;letter-spacing:.01em}
+.upload-btn:hover{background:rgba(0,107,69,.14);border-color:var(--gold)}
+#csvInput{display:none}#invInput{display:none}
+
+/* ── FILTER BAR ── */
+.filter-bar{background:var(--bg2);border-bottom:1px solid var(--border);padding:0 36px}
+.filter-top{display:flex;align-items:center;gap:16px;padding:10px 0;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.filter-tabs{display:flex;border:1px solid var(--border);border-radius:6px;overflow:hidden;flex-shrink:0}
+.ftab{font-family:var(--font);font-size:11px;font-weight:600;padding:5px 14px;background:transparent;border:none;border-right:1px solid var(--border);color:var(--text3);cursor:pointer;transition:all .15s;letter-spacing:.02em}
+.ftab:last-child{border-right:none}
+.ftab:hover{color:var(--gold);background:var(--goldf)}
+.ftab.on{background:var(--gold);color:#fff}
+.presets{display:flex;gap:6px;flex-shrink:0}
+.pst{font-family:var(--font);font-size:11px;font-weight:500;padding:4px 10px;border-radius:4px;border:1px solid var(--border);background:transparent;color:var(--text2);cursor:pointer;transition:all .15s}
+.pst:hover{border-color:var(--goldd);color:var(--gold)}
+.pst.on{background:var(--goldf);border-color:var(--borderg);color:var(--gold);font-weight:700}
+.filter-spacer{flex:1}
+.range-ct{font-family:var(--font);font-size:12px;font-weight:500;color:var(--text2);white-space:nowrap;flex-shrink:0}
+.range-ct b{color:var(--text);font-weight:700}
+
+/* Filter panels */
+.filter-panel{display:none;padding:12px 0;align-items:center;gap:18px;flex-wrap:wrap}
+.filter-panel.active{display:flex}
+
+/* Slider panel */
+.range-disp{font-family:var(--font);font-size:13px;font-weight:600;color:var(--gold);white-space:nowrap;min-width:200px;flex-shrink:0}
+.range-disp span{color:var(--text3);font-weight:400;font-size:12px;margin:0 5px}
+.slider-wrap{flex:1;position:relative;height:28px;display:flex;align-items:center;min-width:140px}
+.s-track{position:absolute;left:0;right:0;height:4px;background:var(--border);border-radius:2px;pointer-events:none}
+.s-fill{position:absolute;height:4px;background:linear-gradient(90deg,var(--gold2),var(--gold));border-radius:2px;pointer-events:none}
+.slider-wrap input[type=range]{position:absolute;width:100%;height:4px;background:none;border:none;outline:none;pointer-events:none;-webkit-appearance:none;appearance:none}
+.slider-wrap input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--bg2);border:2.5px solid var(--gold2);box-shadow:0 1px 4px rgba(0,0,0,.15);pointer-events:all;cursor:grab;transition:transform .15s,border-color .15s}
+.slider-wrap input[type=range]::-webkit-slider-thumb:hover,.slider-wrap input[type=range]::-webkit-slider-thumb:active{border-color:var(--gold);transform:scale(1.18);cursor:grabbing}
+.slider-wrap input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--bg2);border:2.5px solid var(--gold2);box-shadow:0 1px 4px rgba(0,0,0,.15);pointer-events:all;cursor:grab}
+
+/* Month panel */
+.month-group{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.month-group label{font-family:var(--font);font-size:10.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--text3);white-space:nowrap}
+.mon-sel{display:flex;gap:6px;align-items:center}
+.mon-sel select{font-family:var(--font);font-size:12px;font-weight:500;color:var(--text);background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:5px 8px;cursor:pointer;outline:none;transition:border-color .15s;-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23999' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center;padding-right:24px}
+.mon-sel select:focus,.mon-sel select:hover{border-color:var(--gold)}
+.sep-arrow{color:var(--text3);font-size:14px;font-weight:300;flex-shrink:0}
+
+/* Date panel */
+.date-group{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.date-group label{font-family:var(--font);font-size:10.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--text3);white-space:nowrap}
+.date-group input[type=date]{font-family:var(--font);font-size:12px;font-weight:500;color:var(--text);background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:5px 10px;outline:none;cursor:pointer;transition:border-color .15s}
+.date-group input[type=date]:focus,.date-group input[type=date]:hover{border-color:var(--gold)}
+.apply-btn{font-family:var(--font);font-size:11px;font-weight:700;padding:6px 16px;border-radius:6px;background:var(--gold);border:none;color:#fff;cursor:pointer;transition:background .15s;letter-spacing:.02em}
+.apply-btn:hover{background:var(--gold2)}
+
+/* ── MAIN ── */
+.main{padding:28px 36px;max-width:1600px;margin:0 auto}
+.sec-lbl{font-family:var(--font);font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--border)}
+
+/* ── KPI ── */
+.kpi-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:22px}
+.kpi{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:20px 18px 16px;box-shadow:var(--shadow);position:relative;overflow:hidden;transition:box-shadow .2s}
+.kpi:hover{box-shadow:0 2px 8px rgba(0,0,0,.08),0 8px 24px rgba(0,0,0,.06)}
+.kpi-top{position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--gold2),var(--gold));border-radius:10px 10px 0 0;opacity:.45;transition:opacity .2s}
+.kpi:hover .kpi-top{opacity:1}
+.kpi-lbl{font-family:var(--font);font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text3);margin-bottom:7px}
+.kpi-val{font-family:var(--font);font-size:38px;font-weight:300;line-height:1;color:var(--text);letter-spacing:-.025em;margin-bottom:5px}
+.kpi-val.a{color:var(--gold)}
+.kpi-nm{font-family:var(--font);font-size:15px;font-weight:600;color:var(--text);line-height:1.3;margin:6px 0 5px}
+.kpi-m{font-size:12px;color:var(--text2)}
+.kpi-m b{color:var(--gold);font-weight:600}
+
+/* ── GRID LAYOUTS ── */
+.g21{display:grid;grid-template-columns:2fr 1fr;gap:12px;margin-bottom:12px}
+.g3{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px;margin-bottom:12px}
+
+/* ── CARD ── */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:22px;box-shadow:var(--shadow)}
+.card-hdr{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:18px}
+.card-title{font-family:var(--font);font-size:15px;font-weight:600;color:var(--text);letter-spacing:-.01em}
+.card-sub{font-size:12px;color:var(--text3);margin-top:2px}
+.chip{font-family:var(--font);font-size:11px;font-weight:600;padding:3px 11px;border-radius:20px;background:var(--goldf);border:1px solid var(--borderg);color:var(--gold);white-space:nowrap;flex-shrink:0}
+
+/* ── RANK ── */
+.rl{list-style:none}
+.ri{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)}
+.ri:last-child{border:none}
+.rn{font-family:var(--font);font-size:12px;font-weight:700;color:var(--text3);width:20px;text-align:right;flex-shrink:0}
+.rn.t{color:var(--gold)}
+.rinfo{flex:1;min-width:0}
+.rname{font-size:12.5px;font-weight:500;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:4px}
+.rtrack{height:3px;background:var(--border);border-radius:2px}
+.rfill{height:3px;background:linear-gradient(90deg,var(--gold2),var(--gold));border-radius:2px;transition:width .6s cubic-bezier(.4,0,.2,1)}
+.rval{font-family:var(--font);font-size:14px;font-weight:600;color:var(--text);width:38px;text-align:right;flex-shrink:0}
+
+/* ── DONUT ── */
+.donut-w{position:relative}
+.donut-c{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none}
+.donut-n{font-family:var(--font);font-size:28px;font-weight:300;color:var(--gold);line-height:1;letter-spacing:-.025em}
+.donut-l{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text3);margin-top:3px}
+
+/* ── TABLE ── */
+.tbl-w{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+thead th{font-family:var(--font);font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text3);padding:8px 12px;text-align:left;border-bottom:1px solid var(--border);white-space:nowrap}
+tbody tr{border-bottom:1px solid var(--border);transition:background .12s}
+tbody tr:last-child{border:none}
+tbody tr:hover{background:#f5f5f5}
+tbody td{padding:10px 12px}
+.ser{font-family:var(--font);font-size:13px;font-weight:600;color:var(--gold)}
+.sku{font-family:var(--font);font-size:12px;font-weight:500;color:var(--text2);letter-spacing:.01em}
+.dt{color:var(--text2);font-size:12px;white-space:nowrap}
+.bdg{display:inline-block;font-family:var(--font);font-size:10px;font-weight:600;letter-spacing:.04em;padding:2px 8px;border-radius:4px}
+.bdg-e{background:rgba(140,97,24,.1);color:var(--gold);border:1px solid var(--borderg)}
+.bdg-s{background:#f0f0f0;color:var(--text3);border:1px solid var(--border)}
+
+/* ── MISC ── */
+.divider{height:1px;background:var(--border);margin:24px 0}
+.ichips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.ich{font-family:var(--font);font-size:11px;font-weight:500;padding:4px 12px;border-radius:20px;background:#f0f0f0;border:1px solid var(--border);color:var(--text2)}
+.ich b{color:var(--gold);font-weight:700}
+.footer{border-top:1px solid var(--border);padding:16px 36px;display:flex;justify-content:space-between;align-items:center;background:var(--bg2)}
+.ft{font-family:var(--font);font-size:11px;color:var(--text3)}
+.ft b{color:var(--gold2);font-weight:600}
+
+/* ── RESPONSIVE ── */
+@media(max-width:1200px){.kpi-grid{grid-template-columns:repeat(3,1fr)}.g21{grid-template-columns:1fr}.g3{grid-template-columns:1fr 1fr}}
+@media(max-width:768px){.main{padding:16px}.hdr{padding:0 16px}.filter-bar{padding:0 16px}.kpi-grid{grid-template-columns:1fr 1fr}.g3{grid-template-columns:1fr}}
+
+/* ── FADE IN ── */
+@keyframes fUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.kpi{animation:fUp .4s ease both}
+.kpi:nth-child(1){animation-delay:.04s}.kpi:nth-child(2){animation-delay:.08s}
+.kpi:nth-child(3){animation-delay:.12s}.kpi:nth-child(4){animation-delay:.16s}
+.kpi:nth-child(5){animation-delay:.20s}
+
+/* ── WATCH CARD GRID ── */
+.watch-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.watch-card{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:10px;display:flex;gap:10px;align-items:flex-start;transition:box-shadow .15s}
+.watch-card:hover{box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.watch-rank{font-family:var(--font);font-size:11px;font-weight:700;color:var(--text3);width:18px;flex-shrink:0;padding-top:2px}
+.watch-rank.top1{color:var(--gold)}
+.watch-img-wrap{width:52px;height:52px;flex-shrink:0;border-radius:6px;overflow:hidden;background:#fff;border:1px solid var(--border);display:flex;align-items:center;justify-content:center}
+.watch-img-wrap img{width:100%;height:100%;object-fit:contain}
+.watch-img-wrap .ph{width:28px;height:28px;opacity:.2}
+.watch-info{flex:1;min-width:0}
+.watch-sku{font-family:var(--font);font-size:10.5px;font-weight:700;color:var(--text);letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.watch-col{font-size:10px;color:var(--text3);margin-top:1px;margin-bottom:5px;font-family:var(--font)}
+.watch-bar-wrap{display:flex;align-items:center;gap:6px;margin-bottom:5px}
+.watch-bar-track{flex:1;height:3px;background:var(--border);border-radius:2px}
+.watch-bar-fill{height:3px;background:linear-gradient(90deg,var(--gold2),var(--gold));border-radius:2px;transition:width .5s ease}
+.watch-sold{font-family:var(--font);font-size:12px;font-weight:700;color:var(--text);flex-shrink:0}
+.watch-meta{display:flex;gap:5px;flex-wrap:wrap}
+.watch-srp{font-family:var(--font);font-size:10px;font-weight:600;color:var(--gold);background:var(--goldf);border:1px solid var(--borderg);padding:1px 6px;border-radius:3px}
+.watch-stk{font-family:var(--font);font-size:10px;font-weight:600;padding:1px 6px;border-radius:3px}
+.watch-stk.in{background:rgba(0,160,80,.08);color:#006b35;border:1px solid rgba(0,160,80,.2)}
+.watch-stk.low{background:rgba(220,100,0,.08);color:#b05000;border:1px solid rgba(220,100,0,.2)}
+.watch-stk.out{background:rgba(180,0,0,.07);color:#a00;border:1px solid rgba(180,0,0,.18)}
+.watch-empty{padding:32px;text-align:center;color:var(--text3);font-family:var(--font);font-size:13px}
+
+/* ── LIGHTBOX ── */
+.lightbox{display:none;position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,0.78);align-items:center;justify-content:center;cursor:zoom-out}
+.lightbox.open{display:flex}
+.lb-inner{position:relative;max-width:520px;max-height:520px;background:#fff;border-radius:12px;padding:24px;box-shadow:0 20px 60px rgba(0,0,0,0.4)}
+.lb-img{width:100%;height:100%;max-width:472px;max-height:472px;object-fit:contain;display:block}
+.lb-sku{position:absolute;bottom:0;left:0;right:0;background:rgba(0,107,69,0.92);color:#fff;font-family:var(--font);font-size:12px;font-weight:600;letter-spacing:.05em;padding:8px 16px;border-radius:0 0 12px 12px;text-align:center}
+.lb-close{position:absolute;top:-14px;right:-14px;width:28px;height:28px;background:var(--text);border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#fff;font-size:16px;line-height:1;border:2px solid #fff}
+.watch-img-wrap{cursor:zoom-in}
+
+/* ── WEEKLY ANALYSIS ── */
+.week-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.week-sel-row{display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.week-sel-row label{font-family:var(--font);font-size:10.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--text3);white-space:nowrap}
+.week-sel-row select{font-family:var(--font);font-size:12px;font-weight:500;color:var(--text);background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:5px 24px 5px 8px;cursor:pointer;outline:none;-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23999' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center;transition:border-color .15s}
+.week-sel-row select:hover,.week-sel-row select:focus{border-color:var(--gold)}
+.mom-table{width:100%;border-collapse:collapse;font-size:12px}
+.mom-table th{font-family:var(--font);font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--text3);padding:6px 10px;border-bottom:1px solid var(--border);text-align:left}
+.mom-table td{padding:8px 10px;border-bottom:1px solid var(--border)}
+.mom-table tr:last-child td{border:none}
+.mom-table tr:hover td{background:var(--bg3)}
+.mom-diff.pos{color:#006b35;font-weight:700}
+.mom-diff.neg{color:#c0392b;font-weight:700}
+.mom-diff.neu{color:var(--text3)}
+
+/* ── GLANCE ROW ── */
+.glance-row{display:grid;grid-template-columns:1fr 1.6fr;gap:12px;margin-bottom:12px;align-items:start}
+.kpi-col{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kpi-col .kpi:first-child{grid-column:span 2}
+
+/* ── PRIORITY ROW (trend + sku) ── */
+.priority-row{display:grid;grid-template-columns:1fr 1.4fr;gap:12px;margin-bottom:12px}
+
+/* ── INSIGHT CARD ── */
+.insight-card{display:flex;flex-direction:column}
+.insight-item{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);align-items:flex-start}
+.insight-item:last-child{border-bottom:none;padding-bottom:0}
+.insight-icon{width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:16px}
+.insight-icon.green{background:rgba(0,107,69,0.1)}
+.insight-icon.amber{background:rgba(245,158,11,0.1)}
+.insight-icon.blue{background:rgba(59,154,224,0.1)}
+.insight-icon.red{background:rgba(192,57,43,0.08)}
+.insight-body{}
+.insight-title{font-family:var(--font);font-size:13px;font-weight:600;color:var(--text);line-height:1.3;margin-bottom:3px}
+.insight-desc{font-size:12px;color:var(--text2);line-height:1.5}
+.insight-desc b{color:var(--gold);font-weight:600}
+.insight-tag{display:inline-block;font-family:var(--font);font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:2px 7px;border-radius:3px;margin-top:5px}
+.insight-tag.urgent{background:rgba(192,57,43,0.09);color:#c0392b;border:1px solid rgba(192,57,43,0.2)}
+.insight-tag.opportunity{background:rgba(0,107,69,0.09);color:var(--gold);border:1px solid var(--borderg)}
+.insight-tag.watch{background:rgba(245,158,11,0.1);color:#b45309;border:1px solid rgba(245,158,11,0.25)}
+
+@media(max-width:1200px){
+  .glance-row{grid-template-columns:1fr}
+  .kpi-col{grid-template-columns:repeat(3,1fr)}
+  .kpi-col .kpi:first-child{grid-column:span 1}
+  .priority-row{grid-template-columns:1fr}
+}
+@media(max-width:768px){
+  .kpi-col{grid-template-columns:1fr 1fr}
+  .kpi-col .kpi:first-child{grid-column:span 2}
+}
+
+/* ── EXCLUSION TOGGLE ── */
+.excl-toggle{display:flex;align-items:center;gap:8px;padding:4px 12px;border-radius:6px;border:1px solid var(--border);background:transparent;cursor:pointer;transition:all .18s;user-select:none;flex-shrink:0}
+.excl-toggle:hover{border-color:#c0392b;background:rgba(192,57,43,0.05)}
+.excl-toggle.active{border-color:#c0392b;background:rgba(192,57,43,0.08)}
+.excl-toggle input[type=checkbox]{width:14px;height:14px;accent-color:#c0392b;cursor:pointer;flex-shrink:0}
+.excl-toggle-label{font-family:var(--font);font-size:11.5px;font-weight:600;color:var(--text2);white-space:nowrap}
+.excl-toggle.active .excl-toggle-label{color:#c0392b}
+.excl-badge{font-family:var(--font);font-size:10px;font-weight:700;padding:1px 6px;border-radius:3px;background:rgba(192,57,43,0.1);color:#c0392b;border:1px solid rgba(192,57,43,0.25);margin-left:2px}
+
+/* ── SALES LOG ── */
+.sales-log{overflow-y:auto;max-height:480px;border:1px solid var(--border);border-radius:8px}
+.sales-log::-webkit-scrollbar{width:6px}
+.sales-log::-webkit-scrollbar-track{background:var(--bg3);border-radius:3px}
+.sales-log::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+.sales-log::-webkit-scrollbar-thumb:hover{background:var(--text3)}
+.sl-row{display:grid;grid-template-columns:90px 1fr 110px 130px 160px 90px;align-items:center;padding:9px 14px;border-bottom:1px solid var(--border);transition:background .1s;font-size:12.5px;gap:8px}
+.sl-row:last-child{border-bottom:none}
+.sl-row:hover{background:var(--bg3)}
+.sl-hdr{background:var(--bg3);position:sticky;top:0;z-index:2;font-family:var(--font);font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--text3);border-bottom:2px solid var(--border)}
+.sl-serial{font-family:var(--font);font-weight:600;color:var(--gold)}
+.sl-sku{font-family:var(--font);font-weight:500;color:var(--text2);font-size:12px}
+.sl-date{color:var(--text2);white-space:nowrap}
+.sl-store{color:var(--text2);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sl-empty{padding:32px;text-align:center;color:var(--text3);font-size:13px;font-family:var(--font)}
+.sl-count{font-family:var(--font);font-size:11px;font-weight:500;color:var(--text2);padding:8px 14px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;background:var(--bg3);border-radius:0 0 8px 8px}
+.sl-count b{color:var(--text);font-weight:700}
+
+/* ── WARRANTY COLOUR ── */
+.kpi-val.ext-good{color:#006b45}
+.kpi-val.ext-warn{color:#b45309}
+.kpi-val.ext-bad {color:#c0392b}
+.ext-bar-wrap{display:flex;align-items:center;gap:6px;margin-top:6px}
+.ext-bar-track{flex:1;height:5px;background:var(--border);border-radius:3px;overflow:hidden}
+.ext-bar-fill{height:5px;border-radius:3px;transition:width .6s ease}
+.ext-target-line{position:relative}
+.ext-target-line::after{content:'90% target';font-family:var(--font);font-size:9px;color:#c0392b;position:absolute;right:0;top:-14px;white-space:nowrap}
+
+/* ── CUSTOMER MIX ── */
+.mix-row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}
+.mix-card{border-radius:10px;padding:16px;position:relative;overflow:hidden}
+.mix-dave   {background:linear-gradient(135deg,#e8f4fd 0%,#bde0f7 100%);border:1px solid #7ab8e8}
+.mix-paulo  {background:linear-gradient(135deg,#fdf6e8 0%,#f5d889 100%);border:1px solid #c9a020}
+.mix-eduardo{background:linear-gradient(135deg,#f0ebff 0%,#c9b4f5 100%);border:1px solid #8b5cf6}
+.mix-name{font-family:var(--font);font-size:14px;font-weight:700;margin-bottom:2px}
+.mix-dave .mix-name{color:#1e5a8a}
+.mix-paulo .mix-name{color:#7a5010}
+.mix-eduardo .mix-name{color:#5b21b6}
+.mix-sub{font-size:11px;margin-bottom:10px;font-style:italic}
+.mix-dave .mix-sub{color:#2d7ab5}
+.mix-paulo .mix-sub{color:#9a6820}
+.mix-eduardo .mix-sub{color:#7c3aed}
+.mix-count{font-family:var(--font);font-size:32px;font-weight:300;letter-spacing:-.02em;line-height:1}
+.mix-dave .mix-count{color:#1e5a8a}
+.mix-paulo .mix-count{color:#7a5010}
+.mix-eduardo .mix-count{color:#5b21b6}
+.mix-pct{font-family:var(--font);font-size:12px;font-weight:600;margin-top:3px}
+.mix-srp{font-size:11px;margin-top:4px;color:#666}
+.mix-bar-wrap{margin-top:10px}
+.mix-bar-track{height:4px;background:rgba(255,255,255,0.4);border-radius:2px}
+.mix-bar-fill{height:4px;border-radius:2px;transition:width .6s ease}
+.mix-dave .mix-bar-fill{background:#1e5a8a}
+.mix-paulo .mix-bar-fill{background:#7a5010}
+.mix-eduardo .mix-bar-fill{background:#5b21b6}
+.mix-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.mix-tag{font-size:9.5px;font-family:var(--font);font-weight:600;padding:1px 7px;border-radius:10px;opacity:.8}
+.mix-dave .mix-tag{background:rgba(30,90,138,.15);color:#1e5a8a}
+.mix-paulo .mix-tag{background:rgba(122,80,16,.15);color:#7a5010}
+.mix-eduardo .mix-tag{background:rgba(91,33,182,.15);color:#5b21b6}
+
+/* ── SYNC BADGE ── */
+.saved-badge{display:none;align-items:center;gap:6px;font-family:var(--font);font-size:11px;font-weight:500;color:var(--text2);padding:4px 10px;background:var(--bg3);border:1px solid var(--border);border-radius:5px}
+.saved-badge.visible{display:flex}
+.saved-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;background:#006b45}
+.saved-dot.syncing{background:#f59e0b;animation:pulse 1s infinite}
+.saved-dot.error{background:#c0392b}
+.clear-btn{background:none;border:none;color:var(--text3);font-size:11px;cursor:pointer;padding:0 2px;margin-left:4px;font-family:var(--font);text-decoration:underline;white-space:nowrap}
+.clear-btn:hover{color:#c0392b}
+
+/* ── PAGE TABS ── */
+.page-tabs{display:flex;gap:2px;background:var(--bg2);border-bottom:1px solid var(--border);padding:0 36px;position:sticky;top:64px;z-index:190;overflow-x:auto}
+.page-tabs::-webkit-scrollbar{height:0}
+.ptab{font-family:var(--font);font-size:12.5px;font-weight:500;color:var(--text3);padding:11px 18px;border:none;background:none;cursor:pointer;border-bottom:2px solid transparent;transition:all .15s;white-space:nowrap;letter-spacing:.01em}
+.ptab:hover{color:var(--text)}
+.ptab.on{color:var(--gold);border-bottom-color:var(--gold);font-weight:600}
+.tab-pane{display:none}
+.tab-pane.active{display:block}
+@media(max-width:768px){.page-tabs{padding:0 16px}}
+
+/* ── INVENTORY TABLE ── */
+#invTable th{background:var(--bg3);color:var(--text3);font-size:10.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;padding:8px 10px;border-bottom:1px solid var(--border);white-space:nowrap;position:sticky;top:0;z-index:1}
+#invTable td{padding:7px 10px;border-bottom:1px solid var(--border);color:var(--text);vertical-align:middle}
+#invTable tr:hover td{background:var(--bg3)}
+#invTable tr:last-child td{border-bottom:none}
+.inv-sku{font-family:monospace;font-size:11px;color:var(--text2)}
+.inv-col{font-size:11px}
+.stock-ok{background:#d4edda;color:#155724;border-radius:4px;padding:2px 7px;font-weight:600;font-size:11px;display:inline-block;min-width:24px;text-align:center}
+.stock-low{background:#fff3cd;color:#856404;border-radius:4px;padding:2px 7px;font-weight:600;font-size:11px;display:inline-block;min-width:24px;text-align:center}
+.stock-zero{background:#f8d7da;color:#721c24;border-radius:4px;padding:2px 7px;font-weight:600;font-size:11px;display:inline-block;min-width:24px;text-align:center}
+.stock-total{font-weight:700;font-size:13px}
+.inv-flag{font-size:10px;padding:1px 5px;border-radius:3px;margin-left:3px;font-weight:500}
+.flag-top20{background:#e8f4fd;color:#1565c0}
+.flag-special{background:#fce4ec;color:#880e4f}
+.flag-multi{background:#e8f5e9;color:#1b5e20}
+.inv-kpi{text-align:center;padding:16px 12px}
+.inv-kpi-val{font-size:26px;font-weight:700;color:var(--gold);font-family:var(--font)}
+.inv-kpi-lbl{font-size:11px;color:var(--text3);margin-top:3px}
+
+.inv-thumb{width:44px;height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:6px;overflow:hidden;background:var(--bg3);border:1px solid var(--border);transition:border-color .15s,box-shadow .15s}
+.inv-thumb:hover{border-color:var(--gold);box-shadow:0 0 0 2px rgba(0,107,69,.18)}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="hdr">
+  <div class="brand">
+    <img src="data:image/png;base64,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" alt="TAG Heuer" style="height:44px;width:auto;display:block;flex-shrink:0">
+    <div>
+      <div class="brand-name">TAG Heuer</div>
+      <div class="brand-sub">Sales Intelligence · Lucerne Philippines</div>
+    </div>
+  </div>
+  <div class="hdr-r">
+    <div class="saved-badge" id="savedBadge">
+      <span class="saved-dot"></span>
+      <span id="savedBadgeText">Using saved data</span>
+      <button class="clear-btn" onclick="clearSavedData()" title="Clear saved data and revert to embedded default">Reset</button>
+    </div>
+    <div class="live">
+      <div class="live-dot"></div>
+      Through <strong id="latestDate" style="margin-left:4px">—</strong>
+    </div>
+    <label class="upload-btn" for="csvInput">
+      <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
+        <path d="M6.5 1v7M4 3.5L6.5 1 9 3.5M1.5 9.5v1A1.5 1.5 0 003 12h7a1.5 1.5 0 001.5-1.5v-1" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+      </svg>
+      Upload Sales
+    </label>
+    <input type="file" id="csvInput" accept=".csv">
+    <label class="upload-btn" for="invInput" style="border-color:var(--borderg);color:#4a90d9;background:rgba(74,144,217,.06)">
+      <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
+        <path d="M6.5 1v7M4 3.5L6.5 1 9 3.5M1.5 9.5v1A1.5 1.5 0 003 12h7a1.5 1.5 0 001.5-1.5v-1" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+      </svg>
+      Upload Inventory
+    </label>
+    <input type="file" id="invInput" accept=".xlsx,.xls">
+  </div>
+</header>
+
+<!-- FILTER BAR -->
+<div class="filter-bar">
+  <!-- Top row: tabs + presets + count -->
+  <div class="filter-top">
+    <div class="filter-tabs">
+      <button class="ftab on" data-tab="slider">Slider</button>
+      <button class="ftab" data-tab="month">By Month</button>
+      <button class="ftab" data-tab="date">By Date</button>
+    </div>
+    <div class="presets">
+      <button class="pst" data-p="ytd">YTD</button>
+      <button class="pst" data-p="1y">1Y</button>
+      <button class="pst" data-p="2y">2Y</button>
+      <button class="pst on" data-p="all">All</button>
+    </div>
+    <div class="filter-spacer"></div>
+    <label class="excl-toggle" id="exclToggle" title="Exclude SBR8010.BA0617 bulk sale (Feb 2025, ~230 units) which skews trend results">
+      <input type="checkbox" id="exclBulk">
+      <span class="excl-toggle-label">Exclude Bulk Sale</span>
+      <span class="excl-badge">SBR8010.BA0617</span>
+    </label>
+    <div class="range-ct"><b id="rangeCt">—</b> units in range</div>
+  </div>
+
+  <!-- Slider panel -->
+  <div class="filter-panel active" id="panel-slider">
+    <div class="range-disp" id="rangeDisp">— <span>to</span> —</div>
+    <div class="slider-wrap">
+      <div class="s-track"></div>
+      <div class="s-fill" id="sFill"></div>
+      <input type="range" id="sMin" min="0" max="32" value="0" step="1">
+      <input type="range" id="sMax" min="0" max="32" value="32" step="1">
+    </div>
+  </div>
+
+  <!-- Month panel -->
+  <div class="filter-panel" id="panel-month">
+    <div class="month-group">
+      <label>From</label>
+      <div class="mon-sel">
+        <select id="mFromM"></select>
+        <select id="mFromY"></select>
+      </div>
+      <span class="sep-arrow">→</span>
+      <label>To</label>
+      <div class="mon-sel">
+        <select id="mToM"></select>
+        <select id="mToY"></select>
+      </div>
+      <button class="apply-btn" id="applyMonth">Apply</button>
+    </div>
+  </div>
+
+  <!-- Date panel -->
+  <div class="filter-panel" id="panel-date">
+    <div class="date-group">
+      <label>From</label>
+      <input type="date" id="dateFrom">
+      <span class="sep-arrow">→</span>
+      <label>To</label>
+      <input type="date" id="dateTo">
+      <button class="apply-btn" id="applyDate">Apply</button>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<!-- PAGE TABS -->
+<div class="page-tabs" id="pageTabs">
+  <button class="ptab on" data-tab="overview">Overview</button>
+  <button class="ptab" data-tab="performance">Performance</button>
+  <button class="ptab" data-tab="weekly">Weekly Analysis</button>
+  <button class="ptab" data-tab="topmodels">Top Models</button>
+  <button class="ptab" data-tab="customers">Customer Mix</button>
+  <button class="ptab" data-tab="inventory">Inventory</button>
+  <button class="ptab" data-tab="saleslog">Sales Log</button>
+</div>
+
+<main class="main">
+
+  <!-- TAB: OVERVIEW ──────────────────────────────────────────────────────── -->
+  <div class="tab-pane active" id="tab-overview">
+    <div class="glance-row">
+      <div class="kpi-col">
+        <div class="kpi"><div class="kpi-top"></div><div class="kpi-lbl">Units Sold</div><div class="kpi-val a" id="kT">—</div><div class="kpi-m">in selected range</div></div>
+        <div class="kpi"><div class="kpi-top"></div><div class="kpi-lbl">Returns</div><div class="kpi-val" id="kR">—</div><div class="kpi-m" id="kRr">— return rate</div></div>
+        <div class="kpi"><div class="kpi-top"></div><div class="kpi-lbl">Top Location</div><div class="kpi-nm" id="kS">—</div><div class="kpi-m" id="kSc">—</div></div>
+        <div class="kpi"><div class="kpi-top"></div><div class="kpi-lbl">Top Seller</div><div class="kpi-nm" id="kSl">—</div><div class="kpi-m" id="kSlc">—</div></div>
+        <div class="kpi"><div class="kpi-top"></div>
+          <div class="kpi-lbl">Warranty Extension Rate</div>
+          <div class="kpi-val" id="kEVal"><span id="kE">—</span>%</div>
+          <div class="ext-bar-wrap">
+            <div class="ext-bar-track" style="position:relative">
+              <div class="ext-bar-fill" id="kEBar" style="width:0%;background:var(--gold)"></div>
+              <div style="position:absolute;top:0;bottom:0;left:90%;width:1px;background:#c0392b;opacity:.6"></div>
+            </div>
+          </div>
+          <div class="kpi-m" id="kELbl">Target: 90%</div>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div class="card">
+          <div class="card-hdr">
+            <div><div class="card-title">Month-on-Month</div><div class="card-sub">Compare two months side by side</div></div>
+          </div>
+          <div class="week-sel-row">
+            <label>Month A</label><select id="momA"></select>
+            <label>vs</label><select id="momB"></select>
+          </div>
+          <div style="position:relative;height:160px"><canvas id="cMoM"></canvas></div>
+          <table class="mom-table" style="margin-top:10px" id="momTable"></table>
+        </div>
+        <div class="card trend-card">
+          <div class="card-hdr">
+            <div><div class="card-title">Monthly Sales Trend</div><div class="card-sub">Units per month · all locations</div></div>
+            <div class="chip" id="peakChip">—</div>
+          </div>
+          <div style="position:relative;height:200px"><canvas id="cM"></canvas></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB: PERFORMANCE ───────────────────────────────────────────────────── -->
+  <div class="tab-pane" id="tab-performance">
+    <div class="g3">
+      <div class="card">
+        <div class="card-hdr"><div><div class="card-title">Sales by Location</div><div class="card-sub">Units per store</div></div></div>
+        <ul class="rl" id="selList"></ul>
+      </div>
+      <div class="card">
+        <div class="card-hdr"><div><div class="card-title">By Location</div><div class="card-sub">Share of total in range</div></div></div>
+        <div class="donut-w" style="height:190px">
+          <canvas id="cD"></canvas>
+          <div class="donut-c"><div class="donut-n" id="dN">—</div><div class="donut-l">Total</div></div>
+        </div>
+        <div class="ichips" id="storeChips"></div>
+      </div>
+      <div class="card">
+        <div class="card-hdr"><div><div class="card-title">Annual Performance</div><div class="card-sub">Full-year totals in range</div></div></div>
+        <div style="position:relative;height:280px"><canvas id="cY"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB: TOP MODELS ────────────────────────────────────────────────────── -->
+  <div class="tab-pane" id="tab-topmodels">
+    <div class="card insight-card" style="margin-bottom:12px">
+      <div class="card-hdr" style="margin-bottom:12px">
+        <div>
+          <div class="card-title">Top 5 SKUs to Reorder</div>
+          <div class="card-sub" id="insightDate">Based on 3-month sales trend</div>
+        </div>
+        <div class="chip" id="reorderChip">5 SKUs</div>
+      </div>
+      <div id="insightList"></div>
+    </div>
+    <div class="card sku-card">
+      <div class="card-hdr">
+        <div><div class="card-title">Top Models</div><div class="card-sub" id="skuSub">By SKU · date range</div></div>
+        <div class="chip" id="skuChip">—</div>
+      </div>
+      <div class="watch-grid" id="skuList"></div>
+    </div>
+  </div>
+
+  <!-- TAB: CUSTOMER MIX ──────────────────────────────────────────────────── -->
+  <div class="tab-pane" id="tab-customers">
+    <div class="card" style="padding:18px 22px 22px">
+      <div class="card-hdr" style="margin-bottom:4px">
+        <div>
+          <div class="card-title">Customer Profile Breakdown</div>
+          <div class="card-sub" id="mixSub">Based on SRP and collection of sold watches</div>
+        </div>
+        <div class="chip" id="mixChip">—</div>
+      </div>
+      <div class="mix-row" id="mixRow">
+        <div class="mix-card mix-dave">
+          <div class="mix-name">Driven Dave / Dana</div>
+          <div class="mix-sub">The Aspiring Achiever · 25–34 yrs</div>
+          <div class="mix-count" id="mxD">—</div>
+          <div class="mix-pct" id="mxDp">—</div>
+          <div class="mix-srp" id="mxDs">—</div>
+          <div class="mix-bar-wrap"><div class="mix-bar-track"><div class="mix-bar-fill" id="mxDb" style="width:0%"></div></div></div>
+          <div class="mix-tags"><span class="mix-tag">Formula 1</span><span class="mix-tag">Aquaracer ≤₱280K</span><span class="mix-tag">Link</span><span class="mix-tag">Connected ≤₱130K</span></div>
+        </div>
+        <div class="mix-card mix-paulo">
+          <div class="mix-name">Prestige Paulo</div>
+          <div class="mix-sub">The Established Executive · 35–44 yrs</div>
+          <div class="mix-count" id="mxP">—</div>
+          <div class="mix-pct" id="mxPp">—</div>
+          <div class="mix-srp" id="mxPs">—</div>
+          <div class="mix-bar-wrap"><div class="mix-bar-track"><div class="mix-bar-fill" id="mxPb" style="width:0%"></div></div></div>
+          <div class="mix-tags"><span class="mix-tag">Carrera &lt;₱400K</span><span class="mix-tag">Aquaracer &gt;₱280K</span><span class="mix-tag">Connected &gt;₱130K</span></div>
+        </div>
+        <div class="mix-card mix-eduardo">
+          <div class="mix-name">Elevated Eduardo</div>
+          <div class="mix-sub">The Discerning Connoisseur · 44–55 yrs</div>
+          <div class="mix-count" id="mxE">—</div>
+          <div class="mix-pct" id="mxEp">—</div>
+          <div class="mix-srp" id="mxEs">—</div>
+          <div class="mix-bar-wrap"><div class="mix-bar-track"><div class="mix-bar-fill" id="mxEb" style="width:0%"></div></div></div>
+          <div class="mix-tags"><span class="mix-tag">Monaco</span><span class="mix-tag">Carrera Chrono ≥₱400K</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB: WEEKLY ANALYSIS ───────────────────────────────────────────────── -->
+  <div class="tab-pane" id="tab-weekly">
+    <div class="card">
+      <div class="card-hdr">
+        <div><div class="card-title">Weekly Sales</div><div class="card-sub">Units sold per week in selected range</div></div>
+        <div class="chip" id="weekChip">—</div>
+      </div>
+      <div style="position:relative;height:300px"><canvas id="cW"></canvas></div>
+    </div>
+  </div>
+
+  <!-- TAB: INVENTORY ─────────────────────────────────────────────────────── -->
+  <div class="tab-pane" id="tab-inventory">
+    <div id="invEmpty" class="card" style="padding:40px;text-align:center;color:var(--text3)">
+      <div style="font-size:32px;margin-bottom:12px">📦</div>
+      <div style="font-weight:600;font-size:14px;margin-bottom:6px">No inventory data loaded</div>
+      <div style="font-size:12px">Click <b>Upload Inventory</b> in the header to load your Excel file.<br>The data will sync to the cloud so all team members see it.</div>
+    </div>
+    <div id="invContent" style="display:none">
+      <!-- KPI row -->
+      <div class="g3" style="margin-bottom:12px" id="invKpis"></div>
+      <!-- Filter row -->
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap">
+        <select id="invColFilter" style="font-family:var(--font);font-size:12px;padding:6px 10px;border:1px solid var(--border);border-radius:5px;background:var(--bg2);color:var(--text)">
+          <option value="">All Collections</option>
+        </select>
+        <input id="invSearch" type="text" placeholder="Search SKU or reference…" style="font-family:var(--font);font-size:12px;padding:6px 10px;border:1px solid var(--border);border-radius:5px;background:var(--bg2);color:var(--text);width:210px">
+        <span id="invCount" style="font-size:11px;color:var(--text3);margin-left:auto"></span>
+        <button onclick="exportInvXLS()" style="display:flex;align-items:center;gap:6px;font-family:var(--font);font-size:12px;font-weight:500;padding:6px 13px;border-radius:5px;border:1px solid #1d6f42;background:#e9f5ec;color:#1d6f42;cursor:pointer;transition:all .18s" onmouseover="this.style.background='#d0edda'" onmouseout="this.style.background='#e9f5ec'">
+          <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M1.5 9.5v1A1.5 1.5 0 003 12h7a1.5 1.5 0 001.5-1.5v-1M6.5 1v7M4 8.5L6.5 11 9 8.5" stroke="#1d6f42" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Export XLS
+        </button>
+      </div>
+      <!-- Table -->
+      <div class="card" style="padding:0;overflow:auto">
+        <table id="invTable" style="width:100%;border-collapse:collapse;font-size:12px;font-family:var(--font)">
+          <thead id="invHead"></thead>
+          <tbody id="invBody"></tbody>
+        </table>
+      </div>
+      <div style="font-size:11px;color:var(--text3);margin-top:8px;padding:0 2px">
+        🟢 ≥ 3 units &nbsp; 🟡 1–2 units &nbsp; 🔴 Out of stock &nbsp;&nbsp; Columns: Warehouse · Podium · Solaire · Watch House · Shangri-La · Okada
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB: SALES LOG ─────────────────────────────────────────────────────── -->
+  <div class="tab-pane" id="tab-saleslog">
+    <div class="card" style="padding:0;overflow:hidden">
+      <div class="sales-log" id="salesLog">
+        <div class="sl-row sl-hdr">
+          <span>Serial #</span><span>SKU Reference</span><span>Sale Date</span>
+          <span>Seller</span><span>Location</span><span>Warranty</span>
+        </div>
+        <div id="salesLogBody"></div>
+      </div>
+      <div class="sl-count"><span><b id="salesLogCount">—</b> sales in period</span><span id="salesLogNote" style="color:var(--text3);font-size:11px"></span></div>
+    </div>
+  </div>
+
+</main>
+
+<footer class="footer">
+  <div class="ft">TAG Heuer · PH — Lucerne Philippines</div>
+  <div class="ft">Drop a new <b>ExportSales.csv</b> onto Upload to refresh all data</div>
+</footer>
+
+<script>
+// ── STATE ──────────────────────────────────────────────────────────────────
+let RAW = [];           // all sales rows
+let RAW_RETS = [];       // return timestamps for period filtering
+let ALL_YM = [];        // sorted month strings
+let sMin = 0, sMax = 0;
+let cM = null, cD = null, cY = null;
+
+// ── CONSTANTS ──────────────────────────────────────────────────────────────
+const MN   = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const GOLD  = '#006b45';
+const GOLD2 = '#005a3a';
+const GOLDD = '#008a55';
+const TEXT  = '#111111';
+const TEXT2 = '#555555';
+const TEXT3 = '#999999';
+const BDR   = '#e0e0e0';
+const WHITE = '#ffffff';
+const PAL   = ['#006b45','#3b9ae0','#f59e0b','#e05c5c','#a78bfa','#38bdf8'];
+
+Chart.defaults.font.family = "'Outfit',sans-serif";
+Chart.defaults.font.size   = 11;
+Chart.defaults.color       = TEXT3;
+
+// ── HELPERS ────────────────────────────────────────────────────────────────
+const ymLong  = ym => { const [y,m]=ym.split('-'); return `${MN[+m-1]} ${y}`; };
+const ymShort = ym => { const [y,m]=ym.split('-'); return `${MN[+m-1]} '${y.slice(2)}`; };
+
+function tipOpts(cb) {
+  return { backgroundColor:'#ffffff', borderColor:BDR, borderWidth:1, titleColor:GOLD, bodyColor:TEXT, padding:10, callbacks:cb||{} };
+}
+
+function animCount(el, to) {
+  const from = parseInt(el.textContent.replace(/\D/g,''))||0;
+  const t0   = performance.now();
+  const dur  = 550;
+  (function step(now){
+    const p = Math.min((now-t0)/dur, 1);
+    const e = 1-Math.pow(1-p,3);
+    el.textContent = Math.round(from+(to-from)*e).toLocaleString();
+    if(p<1) requestAnimationFrame(step);
+  })(performance.now());
+}
+
+// ── FILTER TABS ────────────────────────────────────────────────────────────
+document.querySelectorAll('.ftab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.ftab').forEach(t=>t.classList.remove('on'));
+    document.querySelectorAll('.filter-panel').forEach(p=>p.classList.remove('active'));
+    tab.classList.add('on');
+    document.getElementById('panel-'+tab.dataset.tab).classList.add('active');
+  });
+});
+
+// ── SLIDER ─────────────────────────────────────────────────────────────────
+const elMin  = document.getElementById('sMin');
+const elMax  = document.getElementById('sMax');
+const elFill = document.getElementById('sFill');
+const elDisp = document.getElementById('rangeDisp');
+const elCt   = document.getElementById('rangeCt');
+
+function updateSlider() {
+  const tot = Math.max(ALL_YM.length-1, 1);
+  const l   = sMin/tot*100, r = sMax/tot*100;
+  elFill.style.left  = l+'%';
+  elFill.style.width = (r-l)+'%';
+  elDisp.innerHTML = `<strong>${ymLong(ALL_YM[sMin])}</strong><span>to</span><strong>${ymLong(ALL_YM[sMax])}</strong>`;
+}
+
+// Sync month dropdowns to slider position
+function syncMonthDropdowns() {
+  const fromYm = ALL_YM[sMin]||'', toYm = ALL_YM[sMax]||'';
+  if(fromYm){ const [y,m]=fromYm.split('-'); document.getElementById('mFromY').value=y; document.getElementById('mFromM').value=m; }
+  if(toYm)  { const [y,m]=toYm.split('-');   document.getElementById('mToY').value=y;   document.getElementById('mToM').value=m; }
+}
+
+// Sync date inputs to slider position
+function syncDateInputs() {
+  if(!ALL_YM.length) return;
+  const fromYm = ALL_YM[sMin], toYm = ALL_YM[sMax];
+  // Set from to first day of from-month, to to last day of to-month
+  const [fy,fm] = fromYm.split('-').map(Number);
+  const [ty,tm] = toYm.split('-').map(Number);
+  const lastDay = new Date(ty, tm, 0).getDate();
+  document.getElementById('dateFrom').value = `${fy}-${String(fm).padStart(2,'0')}-01`;
+  document.getElementById('dateTo').value   = `${ty}-${String(tm).padStart(2,'0')}-${String(lastDay).padStart(2,'0')}`;
+}
+
+elMin.addEventListener('input', () => {
+  sMin = Math.min(+elMin.value, sMax-1);
+  elMin.value = sMin;
+  clearPresets(); updateSlider(); syncMonthDropdowns(); syncDateInputs(); refreshAll();
+});
+elMax.addEventListener('input', () => {
+  sMax = Math.max(+elMax.value, sMin+1);
+  elMax.value = sMax;
+  clearPresets(); updateSlider(); syncMonthDropdowns(); syncDateInputs(); refreshAll();
+});
+
+function clearPresets() { document.querySelectorAll('.pst').forEach(b=>b.classList.remove('on')); }
+
+document.querySelectorAll('.pst').forEach(btn => {
+  btn.addEventListener('click', () => {
+    clearPresets(); btn.classList.add('on');
+    const p = btn.dataset.p;
+    const last = ALL_YM.length-1;
+    if (p==='all') { sMin=0; sMax=last; }
+    else {
+      sMax = last;
+      const [ly,lm] = ALL_YM[last].split('-').map(Number);
+      let ty=ly, tm=lm;
+      if (p==='ytd') { tm=1; }
+      else if (p==='1y') { tm-=12; while(tm<=0){ty--;tm+=12;} }
+      else if (p==='2y') { tm-=24; while(tm<=0){ty--;tm+=12;} }
+      const target = `${ty}-${String(tm).padStart(2,'0')}`;
+      let idx = ALL_YM.findIndex(m=>m>=target);
+      sMin = idx<0 ? 0 : idx;
+    }
+    elMin.value=sMin; elMax.value=sMax;
+    updateSlider(); syncMonthDropdowns(); syncDateInputs(); refreshAll();
+  });
+});
+
+// ── MONTH DROPDOWNS ────────────────────────────────────────────────────────
+function buildMonthDropdowns() {
+  const years  = [...new Set(ALL_YM.map(y=>y.slice(0,4)))].sort();
+  const months = MN.map((n,i)=>({v:String(i+1).padStart(2,'0'),n}));
+
+  ['mFromY','mToY'].forEach(id => {
+    const sel = document.getElementById(id);
+    sel.innerHTML = years.map(y=>`<option value="${y}">${y}</option>`).join('');
+  });
+  ['mFromM','mToM'].forEach(id => {
+    const sel = document.getElementById(id);
+    sel.innerHTML = months.map(({v,n})=>`<option value="${v}">${n}</option>`).join('');
+  });
+
+  // Real-time apply on any change
+  ['mFromM','mFromY','mToM','mToY'].forEach(id => {
+    document.getElementById(id).addEventListener('change', applyMonthFilter);
+  });
+}
+
+function ymIndex(ym, findLast) {
+  if (!findLast) return ALL_YM.findIndex(m => m >= ym);
+  for (let i = ALL_YM.length - 1; i >= 0; i--) { if (ALL_YM[i] <= ym) return i; }
+  return -1;
+}
+
+function applyMonthFilter() {
+  const fromYm = `${document.getElementById('mFromY').value}-${document.getElementById('mFromM').value}`;
+  const toYm   = `${document.getElementById('mToY').value}-${document.getElementById('mToM').value}`;
+  const fi = ymIndex(fromYm, false);
+  const ti = ymIndex(toYm,   true);
+  sMin = fi < 0 ? 0 : fi;
+  sMax = ti < 0 ? ALL_YM.length - 1 : ti;
+  if (sMax < sMin) sMax = sMin;
+  elMin.value = sMin; elMax.value = sMax;
+  clearPresets(); updateSlider(); syncDateInputs(); refreshAll();
+}
+document.getElementById('applyMonth').addEventListener('click', applyMonthFilter);
+
+// ── DATE PICKERS ───────────────────────────────────────────────────────────
+function applyDateFilter() {
+  const fromVal = document.getElementById('dateFrom').value; // YYYY-MM-DD
+  const toVal   = document.getElementById('dateTo').value;
+  if(!fromVal || !toVal) return;
+  const fromYm = fromVal.slice(0,7); // YYYY-MM
+  const toYm   = toVal.slice(0,7);
+  const fi = ymIndex(fromYm, false);
+  const ti = ymIndex(toYm, true);
+  sMin = fi<0 ? 0 : fi;
+  sMax = ti<0 ? ALL_YM.length-1 : ti;
+  if(sMax<=sMin) sMax=Math.min(sMin+1, ALL_YM.length-1);
+  elMin.value=sMin; elMax.value=sMax;
+  clearPresets(); updateSlider(); syncMonthDropdowns(); refreshAll();
+}
+document.getElementById('applyDate').addEventListener('click', applyDateFilter);
+// Also apply live as user changes date inputs
+document.getElementById('dateFrom').addEventListener('change', applyDateFilter);
+document.getElementById('dateTo').addEventListener('change', applyDateFilter);
+
+// ── FILTER + AGGREGATE ─────────────────────────────────────────────────────
+const BULK_SKU = 'SBR8010.BA0617';
+const BULK_YM  = '2025-02';
+let   EXCL_BULK = false; // controlled by checkbox — never read DOM in hot path
+
+function getFiltered() {
+  if (!ALL_YM.length) return [];
+  const from = ALL_YM[Math.max(0, sMin)];
+  const to   = ALL_YM[Math.min(ALL_YM.length-1, sMax)];
+  const [fy,fm] = from.split('-').map(Number);
+  const [ty,tm] = to.split('-').map(Number);
+  const tsFrom = new Date(fy, fm-1, 1).getTime();
+  const tsTo   = new Date(ty, tm, 0, 23, 59, 59).getTime();
+  return RAW.filter(r => {
+    if (r.ts < tsFrom || r.ts > tsTo) return false;
+    if (EXCL_BULK && r.sku === BULK_SKU && r.ym === BULK_YM) return false;
+    return true;
+  });
+}
+
+function agg(sales) {
+  const mo={}, yr={}, st={}, sl={}, sk={};
+  let ext=0;
+  for (const r of sales) {
+    mo[r.ym]=(mo[r.ym]||0)+1;
+    const y=r.ym.slice(0,4); yr[y]=(yr[y]||0)+1;
+    st[r.store]=(st[r.store]||0)+1;
+    sl[r.seller]=(sl[r.seller]||0)+1;
+    sk[r.sku]=(sk[r.sku]||0)+1;
+    if(r.ext) ext++;
+  }
+  const sd = o => Object.fromEntries(Object.entries(o).sort(([,a],[,b])=>b-a));
+  return {
+    total: sales.length,
+    monthly: Object.fromEntries(Object.entries(mo).sort()),
+    yearly:  Object.fromEntries(Object.entries(yr).sort()),
+    byStore: sd(st), bySeller: sd(sl),
+    topSkus: Object.fromEntries(Object.entries(sk).filter(([,v])=>v>0).sort(([,a],[,b])=>b-a).slice(0,20)),
+    extRate: sales.length ? +(100*ext/sales.length).toFixed(1) : 0,
+    recent:  sales.slice().sort((a,b)=>b.ts-a.ts).slice(0,20),
+    customerMix: (function(){
+      const mix = {dave:0,paulo:0,eduardo:0};
+      const mixSRP = {dave:0,paulo:0,eduardo:0};
+      for(const r of sales){
+        const p = PRICE[r.sku]||{};
+        const col = p.c||'', srp = p.srp||0;
+        let seg;
+        // EDUARDO: Monaco (all) + Carrera Chrono (Carrera ≥ ₱400K)
+        if (col==='Monaco') {
+          seg='eduardo';
+        } else if (col==='Carrera' && srp>=400000) {
+          seg='eduardo'; // Carrera Chrono threshold
+        }
+        // PAULO: Carrera <₱400K + premium Connected + premium Aquaracer
+        else if (col==='Carrera' && srp<400000) {
+          seg='paulo';
+        } else if (col==='Connected' && srp>130000) {
+          seg='paulo';
+        } else if (col==='Aquaracer' && srp>280000) {
+          seg='paulo';
+        }
+        // DAVE: Formula 1, Link, entry Connected, Aquaracer ≤₱280K
+        else {
+          seg='dave';
+        }
+        mix[seg]++;
+        mixSRP[seg]+=srp;
+      }
+      return {count:mix, srp:mixSRP, total:sales.length};
+    })(),
+  };
+}
+
+// Get returns count within the current ts filter range
+function getFilteredReturns() {
+  if (!ALL_YM.length) return 0;
+  const from = ALL_YM[Math.max(0, sMin)];
+  const to   = ALL_YM[Math.min(ALL_YM.length-1, sMax)];
+  const [fy,fm] = from.split('-').map(Number);
+  const [ty,tm] = to.split('-').map(Number);
+  const tsFrom = new Date(fy, fm-1, 1).getTime();
+  const tsTo   = new Date(ty, tm, 0, 23, 59, 59).getTime();
+  return RAW_RETS.filter(ts => ts >= tsFrom && ts <= tsTo).length;
+}
+
+// ISO week number helper
+function isoWeek(date) {
+  const d = new Date(date);
+  d.setHours(0,0,0,0);
+  d.setDate(d.getDate() + 3 - (d.getDay()+6)%7);
+  const week1 = new Date(d.getFullYear(), 0, 4);
+  return 1 + Math.round(((d.getTime()-week1.getTime())/86400000 - 3 + (week1.getDay()+6)%7)/7);
+}
+
+function weekKey(ts) {
+  const d = new Date(ts);
+  const y = d.getFullYear();
+  const w = isoWeek(ts);
+  return `${y}-W${String(w).padStart(2,'0')}`;
+}
+
+function weekLabel(key) {
+  // key = "2024-W12" → find Monday of that week
+  const [y, wPart] = key.split('-W');
+  const yr = parseInt(y), wk = parseInt(wPart);
+  const jan4 = new Date(yr, 0, 4);
+  const monday = new Date(jan4.getTime() + (wk-1)*7*86400000 - ((jan4.getDay()+6)%7)*86400000);
+  return `W${wk} ${MN[monday.getMonth()]} ${monday.getDate()}`;
+}
+
+// ── REFRESH ────────────────────────────────────────────────────────────────
+function refreshAll() {
+  const d = agg(getFiltered());
+  elCt.innerHTML = `<b>${d.total.toLocaleString()}</b>`;
+  renderKPIs(d); renderMonthly(d); renderDonut(d);
+  renderYearly(d); renderSellers(d); renderSkus(d); renderRecent(d);
+  renderWeekly(); renderMoM(); renderInsights(d); renderCustomerMix(d);
+}
+
+// ── KPIs ───────────────────────────────────────────────────────────────────
+function renderKPIs(d) {
+  animCount(document.getElementById('kT'), d.total);
+  const periodRet = getFilteredReturns();
+  animCount(document.getElementById('kR'), periodRet);
+  const rr = d.total ? (periodRet/d.total*100).toFixed(1) : '0.0';
+  document.getElementById('kRr').innerHTML = `<b>${rr}%</b> return rate`;
+  const stores  = Object.entries(d.byStore);
+  const sellers = Object.entries(d.bySeller);
+  if(stores.length){
+    document.getElementById('kS').textContent  = stores[0][0];
+    document.getElementById('kSc').innerHTML   = `<b>${stores[0][1].toLocaleString()}</b> units`;
+  }
+  if(sellers.length){
+    document.getElementById('kSl').textContent  = sellers[0][0];
+    document.getElementById('kSlc').innerHTML   = `<b>${sellers[0][1].toLocaleString()}</b> units`;
+  }
+  // Warranty extension colour (>90% green, 70-89% amber, <70% red)
+  const ext = d.extRate;
+  const extEl = document.getElementById('kEVal');
+  extEl.className = 'kpi-val ' + (ext>=90?'ext-good':ext>=70?'ext-warn':'ext-bad');
+  document.getElementById('kE').textContent = ext;
+  document.getElementById('kEBar').style.width = Math.min(ext,100)+'%';
+  document.getElementById('kEBar').style.background = ext>=90?'#006b45':ext>=70?'#b45309':'#c0392b';
+  document.getElementById('kELbl').innerHTML = ext>=90
+    ? '<span style="color:#006b45;font-weight:600">✓ Above 90% target</span>'
+    : `<span style="color:#c0392b">Target: 90% — ${(90-ext).toFixed(1)}% gap</span>`;
+
+}
+
+// ── MONTHLY ────────────────────────────────────────────────────────────────
+function renderMonthly(d) {
+  const ents = Object.entries(d.monthly);
+  const lbls = ents.map(([k])=>ymShort(k));
+  const vals = ents.map(([,v])=>v);
+  const maxV = Math.max(...vals,1);
+  const clrs = vals.map(v=>v===maxV?GOLD2:'rgba(0,107,69,0.2)');
+  if(ents.length){
+    const pk=ents.reduce((a,b)=>b[1]>a[1]?b:a);
+    document.getElementById('peakChip').textContent=`Peak: ${ymLong(pk[0])} · ${pk[1]} units`;
+  }
+  const data={labels:lbls,datasets:[{data:vals,backgroundColor:clrs,borderColor:'transparent',borderRadius:2,barPercentage:.72}]};
+  const opts={responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:tipOpts({title:i=>i[0].label,label:i=>` ${i.raw.toLocaleString()} units`})},scales:{x:{grid:{display:false},ticks:{color:TEXT3,font:{size:9.5}},border:{display:false}},y:{grid:{color:'rgba(224,224,224,0.8)'},ticks:{color:TEXT3},border:{display:false}}}};
+  if(cM){cM.data=data;cM.options=opts;cM.update();}
+  else{cM=new Chart(document.getElementById('cM').getContext('2d'),{type:'bar',data,options:opts});}
+}
+
+// ── DONUT ──────────────────────────────────────────────────────────────────
+function renderDonut(d) {
+  const lbls=Object.keys(d.byStore), vals=Object.values(d.byStore);
+  const tot=vals.reduce((a,b)=>a+b,0);
+  document.getElementById('dN').textContent=tot.toLocaleString();
+  const data={labels:lbls,datasets:[{data:vals,backgroundColor:PAL,borderColor:'#ffffff',borderWidth:3}]};
+  const opts={responsive:true,maintainAspectRatio:false,cutout:'65%',plugins:{legend:{position:'bottom',labels:{color:TEXT2,padding:8,font:{size:10},boxWidth:10,boxHeight:10}},tooltip:{backgroundColor:'#ffffff',borderColor:BDR,borderWidth:1,titleColor:GOLD,bodyColor:TEXT,padding:10,callbacks:{label:i=>` ${i.raw} units (${tot?(100*i.raw/tot).toFixed(1):0}%)`}}}};
+  if(cD){cD.data=data;cD.update();}
+  else{cD=new Chart(document.getElementById('cD').getContext('2d'),{type:'doughnut',data,options:opts});}
+  if(lbls.length){const p=(100*vals[0]/tot).toFixed(0);document.getElementById('storeChips').innerHTML=`<span class="ich">Lead: <b>${lbls[0].replace('TAG Heuer ','')}</b> · ${p}%</span>`;}
+}
+
+// ── YEARLY ─────────────────────────────────────────────────────────────────
+function renderYearly(d) {
+  const lbls=Object.keys(d.yearly), vals=Object.values(d.yearly);
+  const maxV=Math.max(...vals,1);
+  const clrs=vals.map(v=>v===maxV?GOLD2:'rgba(0,107,69,0.2)');
+  const data={labels:lbls,datasets:[{data:vals,backgroundColor:clrs,borderColor:'transparent',borderRadius:3,barPercentage:.5}]};
+  const opts={responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false},tooltip:{backgroundColor:'#ffffff',borderColor:BDR,borderWidth:1,titleColor:GOLD,bodyColor:TEXT,padding:10,callbacks:{label:i=>` ${i.raw.toLocaleString()} units`}}},scales:{x:{grid:{color:'rgba(224,224,224,0.8)'},ticks:{color:TEXT3},border:{display:false}},y:{grid:{display:false},ticks:{color:TEXT,font:{family:"'Outfit'",size:15,weight:'600'}},border:{display:false}}}};
+  if(cY){cY.data=data;cY.update();}
+  else{cY=new Chart(document.getElementById('cY').getContext('2d'),{type:'bar',data,options:opts});}
+}
+
+// ── RANK HELPERS ───────────────────────────────────────────────────────────
+function rankHTML(entries, skuMode) {
+  const max=entries[0]?.[1]||1;
+  return entries.map(([name,val],i)=>`
+    <li class="ri">
+      <span class="rn${i===0?' t':''}">${i+1}</span>
+      <div class="rinfo">
+        <div class="rname" ${skuMode?'style="font-family:var(--font);font-size:11.5px;letter-spacing:.01em"':''}>${name}</div>
+        <div class="rtrack"><div class="rfill" style="width:${(val/max*100).toFixed(1)}%"></div></div>
+      </div>
+      <span class="rval">${val}</span>
+    </li>`).join('');
+}
+function renderSellers(d) { document.getElementById('selList').innerHTML = rankHTML(Object.entries(d.byStore)); }
+// ── SELLER NAME MAP (store-specific corrections) ──────────────────────────
+const SELLER_NAMES = {
+  // Anthony Catusalem at Shangri-La → display as Joseph Mariano
+  'Lucerne Shangri-La:Anthony Catusalem': 'Joseph Mariano',
+  // Great Minds Lucerne = Lucerne Head Office corporate entity
+  'Great Minds Lucerne': 'Lucerne Head Office',
+  // TAG Heuer Solaire: Janet Ventura → Joevan Zafra (all historical and future uploads)
+  'TAG Heuer Solaire:Janet Ventura': 'Joevan Zafra',
+  // Catch any bare reference to Janet Ventura regardless of store
+  'Janet Ventura': 'Joevan Zafra',
+};
+
+// ── STORE NAME MAP ─────────────────────────────────────────────────────────
+const STORE_NAMES = {
+  'TAG Heuer Boutique Solaire Manila': 'TAG Heuer Solaire',
+  'TAG Heuer Boutique - Podium':       'TAG Heuer Podium',
+  'Podium':                            'TAG Heuer Podium',
+  'TAG Heuer Watch House BGC':         'TAG Heuer BGC',
+  'Lucerne EDSA Shagri-La':            'Lucerne Shangri-La',
+  'Lucerne Okada Casino Manila':       'Le Temps Okada',
+  'Lucerne Head Office':               'Lucerne Head Office',
+};
+
+// ── V-CODE STATUS ─────────────────────────────────────────────────────────────
+// V0=Future, V1=Novelty, V2=Current → REORDER OK
+// V3=To be Discontinued, V4=Discontinued Sales OK, V5=Sales Blocked,
+// V6=Outlet, V7=Archived → DO NOT REORDER
+const VCODE = {"WBP231L.BA0618": "V1", "WBP231M.BA0618": "V1", "WBP231N.FT6234": "V1", "WBP231B.BA0618": "V2", "WBP231C.BA0626": "V2", "WBP231D.BA0626": "V3", "WBP231G.FT6226": "V2", "WBP231J.BA0618": "V2", "WBP231K.BA0618": "V2", "WAY208F.BF0638": "V4", "WBP201D.FT6197": "V3", "WBP208C.FT6201": "V4", "WBP5110.BA0013": "V2", "WBP5110.FT6257": "V2", "WBP5111.BA0013": "V2", "WBP5111.FT6259": "V2", "WBP5116.BA0013": "V2", "WBP5114.FT6259": "V2", "WBP5A8A.BF0619": "V6", "WBP5114.BA0013": "V2", "WBP5115.BA0013": "V2", "WAY131C.BA0913": "V4", "WBP208D.BF0631": "V4", "CAK2111.FT8019": "V5", "CAY211A.BA0927": "V6", "CAY211A.FC6361": "V6", "CAY211B.BA0927": "V6", "CAY218A.FC6361": "V6", "WBP231G.BA0618": "V6", "WBP231J.FT6234": "V2", "WBP231K.FT6234": "V2", "WAY211C.BA0928": "V6", "WAY211C.FT6155": "V6", "WAY218A.FC6362": "V5", "WBD218A.FC6445": "V6", "WBD218B.FC6446": "V5", "WBD218C.FC6447": "V6", "WAY201A.BA0927": "V6", "WAY201B.BA0927": "V6", "WAY201B.FT6150": "V6", "WAY201C.FC6395": "V6", "WAY201N.FT6177": "V5", "WAY201P.FT6178": "V5", "WAY201S.BA0927": "V5", "WAY208D.FC8221": "V6", "WBP201A.BA0632": "V6", "WBP201A.FT6197": "V6", "WBP201B.BA0632": "V6", "WBP201B.FT6198": "V6", "WBP201C.BA0632": "V6", "WBP201F.BA0632": "V6", "WBP208B.BF0631": "V6", "WAY201F.BA0927": "V5", "WAY201T.BA0927": "V5", "WBP2010.BA0632": "V6", "WBP2010.FT6198": "V6", "WAY141B.BA0919": "V5", "WAY141D.BA0919": "V6", "WAY131A.BA0913": "V6", "WAY131G.BA0913": "V5", "WAY131H.BA0914": "V5", "WAY131K.BA0748": "V5", "WAY131L.BA0748": "V5", "WAY131M.BA0748": "V5", "WAY131M.FT6092": "V5", "WAY131S.BA0748": "V6", "WAY1321.BH0743": "V6", "WAY1355.BH0716": "V6", "WAY1390.BH0716": "V5", "WAY1391.BH0717": "V6", "WAY1395.BH0716": "V5", "WAY1396.BH0717": "V6", "WAY1397.BH0743": "V5", "WAY111A.BA0928": "V5", "WAY111A.FT6151": "V5", "WAY111F.BA0928": "V5", "CAY111B.BA0927": "V6", "WAY101A.BA0746": "V6", "WAY101C.BA0746": "V6", "WAY101L.FC8222": "V6", "WAY108A.FT6141": "V6", "WBP231N.BA0618": "V1", "WBP231R.BA0618": "V0", "WBP5182.BF0010": "V0", "WBP5183.BF0010": "V0", "CBP1113.BA0627": "V2", "WBD1410.BA0741": "V6", "WBD1412.BA0741": "V5", "WBD1414.BA0741": "V6", "WBD1415.BA0741": "V5", "WBD1420.BB0321": "V3", "WBD1421.BB0321": "V6", "WBD1422.BB0321": "V3", "WBD1423.BB0321": "V3", "WBP1410.BA0622": "V3", "WBP1411.BA0622": "V3", "WBP1415.BA0622": "V3", "WBP1416.BA0622": "V3", "WBP1417.BA0622": "V3", "WBP1418.BA0622": "V3", "WBP1450.BA0622": "V6", "WBP1451.BA0622": "V6", "WBD1311.BA0740": "V6", "WBD1313.BA0740": "V6", "WBD1314.BA0740": "V5", "WBD1315.BA0740": "V6", "WBD1320.BB0320": "V3", "WBD1322.BB0320": "V3", "WBD1325.BB0320": "V4", "WAY131P.BA0748": "V5", "WAY131T.BA0915": "V3", "WAY1351.BD0917": "V5", "WBD1310.BA0740": "V6", "WBD131A.FT6170": "V6", "WBD131B.BA0748": "V6", "WBD131C.BA0748": "V6", "CBP1112.BA0627": "V2", "WBP1110.BA0627": "V3", "WBP1111.BA0627": "V3", "WAY1150.BD0911": "V5", "WAY1151.BD0912": "V5", "WBD1110.BA0928": "V6", "WBD1110.FT8021": "V6", "WBD1111.BA0928": "V5", "CAY2110.BA0927": "V5", "CAY2112.BA0927": "V6", "WBP2110.BA0627": "V3", "WBP2111.BA0627": "V3", "WBP2114.BA0627": "V3", "WBP2115.BA0627": "V3", "WBP2150.BA0627": "V1", "WBP2150.FT6210": "V4", "WBP2151.BA0627": "V1", "WBP2151.FT6199": "V4", "WBD2110.BA0928": "V6", "WBD2112.BA0928": "V6", "WBD2120.BB0930": "V3", "WAY2010.BA0927": "V5", "WAY2012.BA0927": "V6", "WAY2013.BA0927": "V5", "WAY2018.BA0927": "V6", "WBP2410.BA0622": "V3", "WBP2411.BA0622": "V3", "WBP2414.BA0622": "V3", "WBP2415.BA0622": "V3", "WBP2416.BA0622": "V4", "WBP2417.BA0622": "V4", "WBP2450.BA0622": "V1", "WBP2450.FT6215": "V4", "WBP2451.BA0622": "V1", "WBP2451.FT6200": "V4", "WBD2311.BA0740": "V5", "WBD2312.BA0740": "V6", "WBD2313.BA0740": "V6", "WBD2321.BB0320": "V4", "WBP1120.BB0002": "V1", "WBP1121.BB0003": "V1", "WBP1182.BF0000": "V1", "WBP1318.BA0005": "V1", "WBP1323.BB0004": "V1", "WBP1324.BB0005": "V1", "WBP1311.BA0005": "V2", "WBP1312.BA0005": "V2", "WBP1313.BA0005": "V2", "WBP1314.BA0005": "V2", "WBP1315.BA0005": "V2", "WBP1112.FT6199": "V2", "WBP1113.BA0000": "V3", "WBP1114.BA0000": "V3", "WBP1115.BA0000": "V3", "WBP1180.BF0000": "V3", "WBP1180.FN8027": "V1", "WBP1325.BA0005": "V1", "WBD2111.BA0928": "V5", "WBD2314.BA0740": "V5", "WBP1319.BA0005": "V1", "WBD1417.BA0741": "V5", "WBD1424.BB0321": "V5", "WAY131N.BA0748": "V6", "CBP1110.BA0627": "V6", "CBP1111.BA0627": "V6", "CAY1110.BA0927": "V6", "WBP1117.BA0047": "V0", "WBP1118.BA0047": "V0", "WBP1119.BA0000": "V0", "WBP1184.BF0008": "V0", "WBP1327.BB0004": "V0", "WBP1190.BZ0003": "V0", "WBP1326.BB0004": "V0", "WBP141E.BA0049": "V0", "WBP141G.BA0049": "V0", "WBP141H.BA0049": "V0", "WBP141J.BA0049": "V0", "WBP1420.BB0006": "V0", "WBP1421.BB0007": "V0", "WBP1422.BB0006": "V0", "WBP1423.BB0006": "V0", "CBE2110.BA0687": "V6", "CBE2110.FC8226": "V6", "WBE5114.EB0173": "V6", "WBE5114.FC8266": "V6", "WBE5116.EB0173": "V6", "WBE5116.FC8266": "V6", "WBE5190.FC8268": "V6", "WBE5191.FC8276": "V6", "WBE5192.FC8300": "V6", "WBE5112.FC8266": "V5", "WBE5115.FC8267": "V5", "WBE5193.FC8300": "V5", "WBE511A.BA0650": "V5", "CBE511A.FC8279": "V6", "CBE511B.FC8279": "V6", "CBE511C.FC8280": "V6", "CBE2118.FC8246": "V5", "CAR201V.BA0714": "V5", "CAR201V.FT6046": "V6", "CAR201Z.BA0714": "V5", "CAR201Z.FT6046": "V6", "CAR2A1Z.FT6044": "V6", "CBG2016.FT6143": "V6", "CBU2010.FT6267": "V4", "CBU2050.FT6273": "V2", "CBU2051.FT6273": "V1", "CBU2080.FT6272": "V2", "CBU2081.FT6274": "V2", "CBU2082.FT6275": "V2", "CBU2081.BF0007": "V1", "CBU2082.BF0007": "V1", "CBU2084.FT6297": "V1", "CAR5A81.FC6377": "V4", "CBU5050.FT6273": "V2", "CBU5080.FT6272": "V2", "CBU5081.FT6274": "V4", "CBU5084.FT6272": "V1", "CBG2010.BA0662": "V6", "CBG2010.FT6143": "V5", "CBG2011.BA0662": "V5", "CBG2013.BA0657": "V5", "CBG2017.FT6143": "V5", "CBG2019.BA0662": "V5", "CBG2050.FC6426": "V5", "CBG2052.FT6143": "V6", "CBG2090.BH0661": "V5", "CBG2090.FT6145": "V6", "CBG2A10.BA0654": "V6", "CBG2A10.FT6168": "V5", "CBG2A10.FT6169": "V5", "CBG2A11.BA0654": "V5", "CBG2A11.FC6460": "V5", "CBG2A1Z.BA0658": "V6", "CBG2A1Z.FT6157": "V6", "CBG2A51.FC6450": "V5", "CBG2A90.BH0653": "V5", "CBG2A90.FT6173": "V5", "CBG2A91.FT6173": "V5", "CBU5082.FT6301": "V4", "CBU2087.FT6272": "V0", "CBN2A1AA.BA0643": "V3", "CBN2A1AA.FT6228": "V3", "CBN2A1E.BA0643": "V4", "CBN2A1H.FC6512": "V4", "CBN2A1L.FC6521": "V4", "CBN2A1A.BA0643": "V3", "CBN2A1A.FC6537": "V3", "CBN2A1B.BA0643": "V3", "CBN2A1F.BA0643": "V2", "CBN2A1F.FC6492": "V2", "CBN2A1M.FC6526": "V2", "CBN2A1N.BA0643": "V3", "CBN2A1N.FT6238": "V3", "CBN2A5A.FC6481": "V3", "CBM2112.FC6455": "V4", "CV201AJ.BA0715": "V6", "CV201AK.FT6040": "V5", "CV201AP.FC6429": "V6", "CV201AR.BA0715": "V6", "CV201AS.FC6429": "V6", "CV2A1U.BA0738": "V5", "CV2A1V.BA0738": "V5", "CV2A83.FC6393": "V5", "CV2A84.FC6394": "V5", "CBN2A12.BA0643": "V2", "CBM2110.BA0651": "V5", "CBM2110.FC6454": "V6", "CBM2112.BA0651": "V6", "CV201AT.FC6475": "V5", "CV2A1R.BA0799": "V5", "CV2A1R.FC6235": "V6", "CV2A1S.BA0799": "V6", "CV2A1S.FC6236": "V5", "CAR2A10.FC6235": "V5", "CAR2A80.FC6237": "V5", "SAR2A80.FT6049": "V5", "CBN2A10.BA0643": "V6", "CBN2A1B.FC6481": "V2", "CDB2110.BA0054": "V0", "CDB2111.BA0054": "V0", "CDB2112.BA0054": "V0", "CDB2113.BA0054": "V0", "CBK2110.BA0715": "V3", "CBK2112.BA0715": "V3", "CBK2115.BA0715": "V4", "CBK221B.FC6479": "V4", "CBK221C.FC6488": "V4", "CBN201H.FC6553": "V4", "CBN2045.FC8316": "V4", "CBN2048.FC8323": "V4", "CBN2010.BA0642": "V3", "CBN2011.BA0642": "V2", "CBN2012.FC6483": "V3", "CBN2013.FC6483": "V2", "CBN2044.FC8313": "V2", "WBX2110.BA0044": "V1", "WBX2111.BD0002": "V1", "WBX2112.FC6615": "V1", "WBN2317.BA0001": "V3", "WBN2318.BA0001": "V3", "WBN2319.BA0001": "V1", "WBN231A.BA0001": "V6", "WBN231B.BA0001": "V6", "WBN231C.BA0001": "V2", "WBN231D.BA0001": "V1", "WBN2350.BD0000": "V2", "WBN2351.BD0000": "V2", "WBN2310.BA0001": "V4", "WBN2311.BA0001": "V2", "WBN2312.BA0001": "V2", "WBN2313.BA0001": "V2", "WBN2316.BA0001": "V2", "WAR211B.FC6181": "V5", "WBN2110.BA0639": "V2", "WBN2111.BA0639": "V2", "WBN2112.BA0639": "V2", "WBN2112.FC6504": "V3", "WAR201C.FC6266": "V5", "WAR201E.FC6292": "V6", "WAR201P.FC6485": "V4", "WBN2010.BA0640": "V6", "WBN2011.FC6484": "V6", "WBN2012.BA0640": "V6", "WBN2012.FC6502": "V6", "WBN2013.BA0640": "V6", "WBN2013.FC6503": "V6", "WBN201A.BA0640": "V6", "WAR2415.BA0776": "V6", "WAR2417.BA0776": "V5", "WAR2452.BD0777": "V6", "WAR2453.BD0777": "V6", "WBN2410.BA0621": "V3", "WBN2411.BA0621": "V3", "WBN2412.BA0621": "V2", "WBN2413.BA0621": "V2", "WBN2414.BA0621": "V2", "WBN2450.BD0569": "V2", "WBN2451.BD0567": "V4", "WDA2110.FC6614": "V1", "WDA2111.BA0043": "V1", "WDA2111.BD0001": "V1", "WDA2112.BA0043": "V1", "WDA2113.BA0043": "V1", "WDA2114.BA0043": "V1", "CBS2210.FC6534": "V4", "CBS2212.FC6535": "V4", "CBS2240.BG0000": "V2", "CBS2240.FC8319": "V2", "CBS2242.FC8319": "V4", "CBS2213.FN6002": "V2", "CBS2011.FC6529": "V2", "CBS2040.FC8318": "V2", "CBS2216.BA0041": "V4", "CBS2241.FN8023": "V2", "CBS2211.FC6545": "V4", "CBS2210.BA0048": "V1", "CBS2212.BA0048": "V1", "CBS2214.FC6567": "V1", "CBS2215.FC6568": "V1", "CBS2216.BA0048": "V1", "CBS2219.FC6607": "V1", "CBS2240.BG0001": "V1", "CBS2211.BA0048": "V1", "CBS2015.EB0381": "V4", "CBS2014.FT6293": "V4", "CBS5010.FC6543": "V2", "CBS5011.FC6566": "V2", "CBS5012.FC6571": "V4", "CBS5017.FC6605": "V1", "CAR5040.FC8177": "V4", "CAR5041.FC8178": "V4", "CAR5A50.FC6319": "V4", "CAR5A53.FC6319": "V4", "CBN201N.FC6620": "V1", "WBN2019.BA0640": "V1", "CBS221B.BA0045": "V0", "CBS221D.BA0048": "V1", "CBS5013.EB0375": "V4", "CBN201K.FC6569": "V4", "CAS2110.BA0730": "V6", "CAS2110.FC6266": "V5", "CAS2111.BA0730": "V5", "CAS2111.FC6292": "V5", "CAS2112.FC6291": "V6", "CBK2110.FC6266": "V6", "CBK2112.FC6292": "V6", "CBK2114.BA0715": "V6", "CBK2116.BA0715": "V4", "CV2A1AB.BA0738": "V5", "CV2A1AB.FC6379": "V6", "CV2A1AC.BA0738": "V5", "CV2A1AC.FC6380": "V5", "CV211D.FC6310": "V5", "CAR2B11.BA0799": "V5", "WBK2311.BA0652": "V6", "WBK2311.FC8258": "V6", "WBK2316.BA0652": "V6", "WBK2316.FC8258": "V6", "WAR211A.BA0782": "V5", "WAR211A.FC6180": "V5", "WAR211B.BA0782": "V5", "WAR211C.BA0782": "V6", "WBN2111.FC6505": "V6", "WBN2113.BA0639": "V6", "WV211F.BA0787": "V4", "WAR201A.BA0723": "V6", "WAR201A.FC6266": "V5", "WAR201B.BA0723": "V6", "WAR201B.FC6291": "V5", "WAR201C.BA0723": "V5", "WAR201D.BA0723": "V6", "WAR201D.FC6291": "V5", "WAR201E.BA0723": "V5", "WAR201M.BA0723": "V2", "WBN2315.FC8331": "V6", "WAR2411.BA0776": "V6", "WAR2413.BA0776": "V6", "WAR2414.BA0776": "V6", "WAR2419.BA0776": "V6", "WAR241M.BA0776": "V2", "CBN2046.FC8320": "V4", "CBS2218.BA0048": "V1", "CBS221A.BA0048": "V1", "CBS221C.FC6619": "V1", "CBN201C.FC6542": "V6", "CBN201D.FC6543": "V6", "CBN201L.BA0642": "V2", "CBN201M.EA0016": "V4", "CBS5014.FC6573": "V4", "WV1440.FC8179": "V5", "WV1440.FC8181": "V5", "WAR1311.BA0778": "V6", "WAR1314.BA0778": "V5", "WAR1315.BA0778": "V6", "WAR1352.BD0779": "V5", "WAR1353.BD0779": "V5", "WBG1310.FT6115": "V5", "WBG1311.BA0758": "V6", "WBG1312.BA0758": "V6", "WBG1312.FC6412": "V6", "WBG1315.BA0758": "V5", "WBG1315.FC6412": "V6", "WBG1350.FC6418": "V6", "WBG1351.FC6418": "V6", "WBK1310.FC8257": "V6", "WBK1311.BA0652": "V6", "WBK1311.FC8258": "V5", "WBK1311.FC8261": "V5", "WBK1312.BA0652": "V6", "WBK1312.FC8259": "V5", "WBK1313.FC8260": "V6", "WBK1316.BA0652": "V6", "WBK1316.FC8258": "V6", "WBK1316.FC8261": "V6", "WBK1317.BA0652": "V5", "WBK1317.FC8259": "V5", "WBK1318.BA0652": "V6", "WBK1318.FC8258": "V6", "WAR1113.BA0602": "V5", "WAR1113.FC6392": "V6", "WAR1114.BA0601": "V6", "WAR1114.FC6391": "V5", "WAR1115.BA0602": "V5", "WAR1115.FC6392": "V6", "CBS221J.FC6534": "V1", "CBN2010-NS": "V1", "CBS221E.FC6613": "V0", "CBS221G.FC8367": "V0", "CBS2113.BA0053": "V0", "CBS2114.BA0053": "V0", "CBS2115.BA0053": "V0", "CBS2140.FC8363": "V0", "CBS2016.BA0052": "V0", "WDA2115.BA0043": "V0", "WDA2116.BA0043": "V0", "WDA2150.BA0043": "V0", "WBN2110.FC6623": "V1", "WBN231E.BA0001": "V0", "WBN231F.BA0001": "V0", "SBT8010.BA0002": "V1", "SBT8010.BT0002": "V1", "SBT8010.BT0020": "V1", "SBT8011.BT0036": "V1", "SBT8082.EB0394": "V1", "SBT8A10.BA0003": "V1", "SBT8A10.BT6292": "V1", "SBT8A10.BT6366": "V1", "SBT8A80.BT6293": "V1", "SBT8A81.EB0335": "V1", "SBT8A83.EB0337": "0", "SBT8A85.BT6365": "V0", "SBT8A86.BT6369": "V0", "WBC1312.BA0600": "V2", "WBC1313.BA0600": "V2", "WBC1316.BA0600": "V2", "WBC131E.BA0649": "V2", "WBC131F.BA0649": "V2", "WBC131G.BA0649": "V2", "WAT1450.BB0955": "V5", "WBC1318.BA0600": "V5", "WBC2110.BA0603": "V2", "WBC2112.BA0603": "V2", "WBC1310.BA0600": "V2", "WBC1311.BA0600": "V2", "CAT2011.BA0952": "V6", "CBC2110.BA0603": "V6", "CBC2112.BA0603": "V6", "CAT2110.BA0959": "V5", "CAT2111.BA0959": "V5", "WBC2111.BA0603": "V6", "WBC2113.BA0603": "V6", "WAT2010.BA0951": "V5", "WAT2011.BA0951": "V6", "WAT2110.BA0950": "V5", "WAT2150.BB0953": "V5", "WAT1452.BB0955": "V5", "WBC1314.BA0600": "V6", "WBC1315.BA0600": "V6", "WBC1317.BA0600": "V5", "WAT1110.BA0950": "V5", "WAT1111.BA0950": "V5", "CAW211P.FC6356": "V3", "CAW211R.FC6401": "V4", "CAW218C.FC6548": "V4", "CAW218E.FC6565": "V4", "CAW218F.FC6356": "V1", "CAW218G.EB0393": "V1", "CEW5181.FT8123": "V0", "CEW5180.FT8122": "V0", "CBL2181.FC6515": "V4", "CBL2111.BA0644": "V3", "CBL2111.FC6453": "V3", "CBL2113.BA0644": "V4", "CBL2113.FC6177": "V3", "CBL2115.FC6494": "V2", "CBL2180.FC6497": "V2", "CBL218E.FT6312": "V0", "CBL2182.FT6235": "V2", "CBL2183.FT6236": "V3", "CBL2184.FT6236": "V2", "CBL2188.FT6261": "V2", "CBL218B.FT6236": "V2", "CDW2150.FC8360": "V0", "CDW2180.FC8360": "V0", "CDW2181.FC8360": "V0", "WAW131B.FC6247": "V6", "WAW131E.FC6420": "V6", "CAW2111.FC6183": "V4", "CAW211J.FC6476": "V4", "CAW2111.FC6356": "V5", "WAW2110.FC6261": "V5", "CR2080.FC6375": "V4", "CR5092.FT8372": "0", "CR5090.FN6001": "V2", "CAZ1014.FC8196": "V6", "CAZ1014.FT8099": "V4", "CAZ101AC.BA0842": "V6", "CAZ101AC.BA0843": "V4", "CAZ101AC.FT8024": "V6", "CAZ101AF.BA0637": "V5", "CAZ101AG.BA0842": "V6", "CAZ101AG.FC8304": "V6", "CAZ101AH.BA0842": "V6", "CAZ2010.BA0876": "V5", "CAZ2012.BA0876": "V3", "CAZ2012.BA0970": "V3", "CAZ2015.BA0876": "V5", "CAZ201D.BA0633": "V3", "CAZ101AM.FT8054": "V6", "CAZ101AN.FT8055": "V6", "CAZ101AP.FT8056": "V6", "CAZ1014.BA0842": "V2", "CAZ1014.FT8028": "V2", "CAZ101AK.BA0842": "V4", "CAZ101AL.BA0842": "V2", "CAZ101AL.FT8052": "V3", "CAZ101AT.BA0842": "V2", "CAZ101AW.BA0842": "V3", "CAZ101AZ.FT8090": "V4", "CAZ101E.FC8228": "V6", "CAZ201G.BA0876": "V2", "CAZ101E.BA0842": "V6", "CAZ101E.FT8030": "V5", "CAZ101N.BA0842": "V5", "CAZ101N.FC8243": "V5", "WA121J.BT0012": "V4", "WA121L.BT0014": "V4", "WA121P.BA0023": "V4", "WA126A.BT0005": "V4", "WAZ2011.BA0842": "V2", "WAZ2011.BA0843": "V4", "WA126B.BT0006": "V4", "WA126C.BT0007": "V4", "WA126D.BT0008": "V4", "WA126E.BT0009": "V4", "WAH1218.BA0861": "V5", "WAH1219.BA0859": "V5", "WAH121D.BA0861": "V5", "WAH1313.BA0868": "V5", "CAZ201H.BA0876": "V2", "CBZ2080.BF0009": "V1", "CBZ2080.FT8091": "V1", "CBZ2081.FT8092": "V0", "CBZ2082.BF0009": "V1", "CAH1211.BA0863": "V6", "CAZ1011.BA0842": "V2", "CAZ1011.BA0843": "V2", "CAZ101AD.FT8024": "V4", "CAZ101AJ.FC6487": "V4", "WAH1318.BA0868": "V5", "WAH1319.BA0868": "V5", "WAZ1010.BA0842": "V2", "WAZ1010.FT8028": "V2", "WAZ1010.FT8099": "V1", "WAZ1018.BA0842": "V5", "WAZ101A.FC8305": "V5", "WAZ1110.BA0875": "V2", "WAZ1110.FT8023": "V2", "WBY1111.BA0042": "V1", "WBY1112.BA0042": "V1", "WBY1113.BA0042": "V1", "WBY1114.FT8084": "V1", "WBY1117.FT8087": "V1", "WBY111A.FT8106": "V1", "WBY1160.FT8085": "V1", "WBY1161.FT8086": "V1", "WBY1162.FT8105": "V1", "CBZ2082.FT8096": "V1", "CBZ2084.FT8097": "V1", "CAZ101AX.BA0637": "V0", "WBY111B.BA0042": "V0", "WBY111C.BA0042": "V0", "WBY111D.FT8084": "V0", "WBY111E.BA0042": "V0", "WBY111F.BA0042": "V0", "WBY111G.BA0042": "V0", "WBY1163.FT8113": "V0", "WBY1164.FT8114": "V0", "WBY1165.FT8115": "V0", "WBY119E.FT8086": "V0", "CBZ2085.FT8093": "V1", "CBZ2086.FT8098": "V1", "CBZ2087.FT8107": "V0", "CAZ101AM.BA0842": "V6", "CAZ101AN.BA0842": "V2", "CAZ101AP.BA0842": "V2", "CAZ101AV.BA0842": "V2", "CAZ101AV.FT8077": "V2", "CBZ208A.BF0009": "V0", "CBZ208B.BF0009": "V0", "WAZ2012.BA0842": "V5", "WAZ2014.BA0842": "V5", "WAZ1112.BA0875": "V2", "WAZ2115.FT8023": "V6", "WAZ2013.BA0842": "V6", "WAZ1113.BA0875": "V4", "WAZ1118.BA0875": "V2", "WAZ111A.BA0875": "V3", "WAZ1120.BB0879": "V4", "WBJ1312.BA0666": "V6", "WBJ1314.FC8230": "V5", "WBJ1316.BA0666": "V6", "WBJ1317.FC8230": "V5", "WBJ1318.BA0666": "V6", "WBJ1319.BA0666": "V6", "WBJ131A.BA0666": "V6", "WBJ1412.BA0664": "V6", "WBJ1416.BA0664": "V6", "WBJ1419.BA0664": "V6", "WBJ141A.BA0664": "V5", "WBJ141AA.BA0973": "V5", "WBJ141AC.BA0974": "V5", "WBJ141AD.BA0974": "V5", "CAZ1010.BA0842": "V2", "CAZ1010.FT8024": "V2", "CAZ101AU.BA0842": "V4", "CAZ101K.BA0842": "V2", "CAZ101BA.BA0842": "0", "CAZ101V.BA0842": "V7", "CAZ2010.FT8024": "V7", "CAZ2011.FT8024": "V7", "CAZ201B.FC6487": "V7", "CBZ5080.FT6304": "V7", "WA121F.BA0023": "V7", "WA121N.BA0023": "V7", "WA126.EB0344": "V7", "WAH1215.BA0861": "V7", "WAH1216.BA0859": "V7", "WAH1218.BA0852": "V7", "WAH1221.BB0865": "V7", "WAH1315.BA0868": "V7", "WAZ1010.FC8197": "V7", "WAZ1014.FT8027": "V7", "WAZ1111.BA0875": "V7", "WAZ211A.BA0875": "V7", "WBJ131A.FC8252": "V7", "WBJ1418.BA0664": "V7", "WBJ141AB.BA0973": "V7"};
+const REORDER_OK = new Set(['V0','V1','V2']); // Only recommend active references
+
+// ── PRICELIST ──────────────────────────────────────────────────────────────
+const PRICE = {};
+
+function watchImgUrl(sku) {
+  // Loads from watch_images/ folder placed next to this HTML file
+  // Run download_soldier_shots.py to populate the folder
+  return `watch_images/${sku}_Soldier.png`;
+}
+
+
+const PH_SVG = `<svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" class="ph"><circle cx="20" cy="20" r="16" stroke="#999" stroke-width="1.5"/><circle cx="20" cy="20" r="10" stroke="#ccc" stroke-width="1"/><line x1="20" y1="6" x2="20" y2="10" stroke="#999" stroke-width="1.5" stroke-linecap="round"/><line x1="20" y1="30" x2="20" y2="34" stroke="#999" stroke-width="1.5" stroke-linecap="round"/><line x1="6" y1="20" x2="10" y2="20" stroke="#999" stroke-width="1.5" stroke-linecap="round"/><line x1="30" y1="20" x2="34" y2="20" stroke="#999" stroke-width="1.5" stroke-linecap="round"/><line x1="20" y1="20" x2="20" y2="13" stroke="#666" stroke-width="1.5" stroke-linecap="round"/><line x1="20" y1="20" x2="25" y2="20" stroke="#666" stroke-width="1" stroke-linecap="round"/><circle cx="20" cy="20" r="1.5" fill="#666"/></svg>`;
+
+function renderSkus(d) {
+  const ents = Object.entries(d.topSkus);
+  const n = ents.length;
+  document.getElementById('skuChip').textContent = `${n} model${n!==1?'s':''}`;
+  document.getElementById('skuSub').textContent  = n > 0
+    ? `Top ${n} SKU${n!==1?'s':''} · filtered by date range`
+    : 'No sales in selected range';
+
+  if (!n) {
+    document.getElementById('skuList').innerHTML = '<div class="watch-empty">No sales data for this period</div>';
+    return;
+  }
+
+  const maxV = ents[0][1];
+  document.getElementById('skuList').innerHTML = ents.map(([sku, sold], i) => {
+    const info  = PRICE[sku] || {};
+    const col   = info.c || '—';
+    const srp   = info.srp ? '₱' + info.srp.toLocaleString() : '—';
+    const stock = info.stock !== undefined ? info.stock : null;
+    const pct   = (sold / maxV * 100).toFixed(1);
+    let stkClass = 'in', stkLabel = `${stock} in stock`;
+    if (stock === null) { stkClass=''; stkLabel=''; }
+    else if (stock === 0) { stkClass='out'; stkLabel='Out of stock'; }
+    else if (stock <= 3) { stkClass='low'; stkLabel=`${stock} left`; }
+
+    const imgId = `wi_${i}`;
+    return `<div class="watch-card">
+      <span class="watch-rank${i===0?' top1':''}">${i+1}</span>
+      <div class="watch-img-wrap" id="wrap_${i}" onclick="(function(el,sku){var s=el.querySelector('img');if(s&&s.src&&!s.src.includes('data:,'))openLightbox(s.src,sku);})(this,'${sku}')">
+        <img src="${watchImgUrl(sku)}" alt="${sku}"
+          style="width:100%;height:100%;object-fit:contain"
+          onerror="this.style.display='none';this.parentElement.innerHTML=PH_SVG;this.parentElement.style.cursor='default';">
+      </div>
+      <div class="watch-info">
+        <div class="watch-sku">${sku}</div>
+        <div class="watch-col">${col}</div>
+        <div class="watch-bar-wrap">
+          <div class="watch-bar-track"><div class="watch-bar-fill" style="width:${pct}%"></div></div>
+          <span class="watch-sold">${sold}</span>
+        </div>
+        <div class="watch-meta">
+          ${srp!=='—'?`<span class="watch-srp">${srp}</span>`:''}
+          ${stkLabel?`<span class="watch-stk ${stkClass}">${stkLabel}</span>`:''}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── SALES LOG ──────────────────────────────────────────────────────────────
+function renderRecent(d) {
+  // Show ALL sales in period sorted newest first
+  const sales = getFiltered().slice().sort((a,b)=>b.ts-a.ts);
+  const n = sales.length;
+  document.getElementById('salesLogCount').textContent = n.toLocaleString();
+
+  const excluded = EXCL_BULK ?
+    getFiltered().length === RAW.filter(r=>{
+      const from = ALL_YM[Math.max(0,sMin)], to = ALL_YM[Math.min(ALL_YM.length-1,sMax)];
+      return r.ym>=from && r.ym<=to;
+    }).length : false;
+
+  const note = EXCL_BULK ? '✓ Bulk sale excluded' : '';
+  document.getElementById('salesLogNote').textContent = note;
+
+  if (!n) {
+    document.getElementById('salesLogBody').innerHTML =
+      '<div class="sl-empty">No sales in selected period</div>';
+    return;
+  }
+
+  document.getElementById('salesLogBody').innerHTML = sales.map(r=>`
+    <div class="sl-row">
+      <span class="sl-serial">${r.serial ? r.serial : '<span style="color:var(--text3);font-style:italic;font-weight:400">—</span>'}</span>
+      <span class="sl-sku">${r.sku}</span>
+      <span class="sl-date">${r.dateStr}</span>
+      <span>${r.seller}</span>
+      <span class="sl-store">${r.store}</span>
+      <span><span class="bdg ${r.ext?'bdg-e':'bdg-s'}">${r.ext?'Extended':'Standard'}</span></span>
+    </div>`).join('');
+}
+
+// ── WEEKLY CHART ──────────────────────────────────────────────────────────
+let cW = null;
+// Week guide: day 1-7 = Wk1, 8-14 = Wk2, 15-21 = Wk3, 22+ = Wk4
+function dayToWkNum(day) {
+  if (day <= 7)  return 1;
+  if (day <= 14) return 2;
+  if (day <= 21) return 3;
+  return 4;
+}
+
+function renderWeekly() {
+  const sales = getFiltered();
+  const wk = {};
+  for (const r of sales) {
+    const d = new Date(r.ts);
+    const y = d.getFullYear();
+    const m = String(d.getMonth()+1).padStart(2,'0');
+    const w = dayToWkNum(d.getDate());
+    const k = `${y}-${m}-W${w}`;
+    wk[k] = (wk[k]||0) + 1;
+  }
+  const entries = Object.entries(wk).sort(([a],[b])=>a.localeCompare(b));
+  const lbls = entries.map(([k])=>{
+    const [yr,mo,wPart] = k.split('-');
+    const wn = wPart.replace('W','');
+    const ranges = ['','1–7','8–14','15–21','22–31'];
+    return `${MN[parseInt(mo)-1]} Wk${wn}\n${yr}`;
+  });
+  const vals = entries.map(([,v])=>v);
+  const maxV = Math.max(...vals,1);
+  const clrs = vals.map(v=>v===maxV?GOLD2:'rgba(0,107,69,0.22)');
+  document.getElementById('weekChip').textContent = `${entries.length} week${entries.length!==1?'s':''}`;
+  const data={labels:lbls,datasets:[{data:vals,backgroundColor:clrs,borderColor:'transparent',borderRadius:2,barPercentage:.7}]};
+  const opts={responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:tipOpts({title:i=>i[0].label,label:i=>` ${i.raw} units`})},scales:{x:{grid:{display:false},ticks:{color:TEXT3,font:{size:9},maxRotation:45},border:{display:false}},y:{grid:{color:'rgba(224,224,224,0.8)'},ticks:{color:TEXT3},border:{display:false}}}};
+  if(cW){cW.data=data;cW.options=opts;cW.update();}
+  else{cW=new Chart(document.getElementById('cW').getContext('2d'),{type:'bar',data,options:opts});}
+}
+
+// ── MONTH-ON-MONTH ─────────────────────────────────────────────────────────
+let cMoM = null;
+function buildMoMSelectors() {
+  const opts = ALL_YM.map(ym=>`<option value="${ym}">${ymLong(ym)}</option>`).join('');
+  document.getElementById('momA').innerHTML = opts;
+  document.getElementById('momB').innerHTML = opts;
+  // Default: last two months
+  const last = ALL_YM.length - 1;
+  if (last >= 1) {
+    // Default: momB = current month, momA = current month last year
+    const now = new Date();
+    const curYm = now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
+    const [cy,cm] = curYm.split('-').map(Number);
+    const lastYrYm = (cy-1)+'-'+String(cm).padStart(2,'0');
+    document.getElementById('momB').value = ALL_YM.includes(curYm) ? curYm : ALL_YM[last];
+    document.getElementById('momA').value = ALL_YM.includes(lastYrYm) ? lastYrYm : (last>=1 ? ALL_YM[last-1] : ALL_YM[0]);
+  }
+  ['momA','momB'].forEach(id => document.getElementById(id).addEventListener('change', renderMoM));
+}
+
+function getMonthlySales(ym) {
+  const [y,m] = ym.split('-').map(Number);
+  const tsFrom = new Date(y, m-1, 1).getTime();
+  const tsTo   = new Date(y, m, 0, 23, 59, 59).getTime();
+  return RAW.filter(r => r.ts >= tsFrom && r.ts <= tsTo);
+}
+
+function renderMoM() {
+  const ymA = document.getElementById('momA')?.value;
+  const ymB = document.getElementById('momB')?.value;
+  if (!ymA || !ymB) return;
+  const salesA = getMonthlySales(ymA);
+  const salesB = getMonthlySales(ymB);
+
+  // Aggregate by week-of-month (1–5)
+  // Week guide: Wk1=1-7, Wk2=8-14, Wk3=15-21, Wk4=22-end
+  function dayToWk(day) {
+    if (day <= 7)  return 1;
+    if (day <= 14) return 2;
+    if (day <= 21) return 3;
+    return 4;
+  }
+  function byWeekOfMonth(sales) {
+    const wks = {1:0,2:0,3:0,4:0};
+    for (const r of sales) {
+      const d = new Date(r.ts);
+      wks[dayToWk(d.getDate())]++;
+    }
+    return wks;
+  }
+  const wA = byWeekOfMonth(salesA);
+  const wB = byWeekOfMonth(salesB);
+  const wkLabels = ['Wk 1 (1–7)','Wk 2 (8–14)','Wk 3 (15–21)','Wk 4 (22–31)'];
+
+  const data = {
+    labels: wkLabels,
+    datasets: [
+      { label: ymLong(ymA), data: Object.values(wA), backgroundColor: 'rgba(0,107,69,0.7)', borderRadius: 3, barPercentage: 0.4 },
+      { label: ymLong(ymB), data: Object.values(wB), backgroundColor: 'rgba(59,154,224,0.7)', borderRadius: 3, barPercentage: 0.4 },
+    ]
+  };
+  const opts = {
+    responsive:true, maintainAspectRatio:false,
+    plugins:{
+      legend:{position:'top',labels:{color:TEXT2,font:{size:11},padding:12,boxWidth:12,boxHeight:12}},
+      tooltip:{backgroundColor:WHITE,borderColor:BDR,borderWidth:1,titleColor:GOLD,bodyColor:TEXT,padding:10}
+    },
+    scales:{x:{grid:{display:false},ticks:{color:TEXT3},border:{display:false}},y:{grid:{color:'rgba(224,224,224,0.8)'},ticks:{color:TEXT3},border:{display:false}}}
+  };
+  if(cMoM){cMoM.data=data;cMoM.options=opts;cMoM.update();}
+  else{cMoM=new Chart(document.getElementById('cMoM').getContext('2d'),{type:'bar',data,options:opts});}
+
+  // Summary table
+  const totA = salesA.length, totB = salesB.length;
+  const diff = totB - totA;
+  const diffPct = totA ? ((diff/totA)*100).toFixed(1) : '—';
+  const cls = diff>0?'pos':diff<0?'neg':'neu';
+  const arrow = diff>0?'▲':diff<0?'▼':'—';
+  
+  // Per-store breakdown
+  const storeA = {}, storeB = {};
+  salesA.forEach(r => storeA[r.store]=(storeA[r.store]||0)+1);
+  salesB.forEach(r => storeB[r.store]=(storeB[r.store]||0)+1);
+  const allStores = [...new Set([...Object.keys(storeA),...Object.keys(storeB)])].sort();
+  
+  let tableHTML = `<thead><tr>
+    <th>Location</th>
+    <th>${ymLong(ymA)}</th>
+    <th>${ymLong(ymB)}</th>
+    <th>Δ</th>
+  </tr></thead><tbody>`;
+  for (const s of allStores) {
+    const a = storeA[s]||0, b = storeB[s]||0, d2 = b-a;
+    const c2 = d2>0?'pos':d2<0?'neg':'neu';
+    tableHTML += `<tr>
+      <td style="color:var(--text2);font-size:11px">${s.replace('TAG Heuer ','').replace('Lucerne ','')}</td>
+      <td style="font-weight:600">${a}</td>
+      <td style="font-weight:600">${b}</td>
+      <td class="mom-diff ${c2}">${d2>0?'+':''}${d2}</td>
+    </tr>`;
+  }
+  tableHTML += `<tr style="border-top:2px solid var(--border)">
+    <td style="font-weight:700;font-family:var(--font)">Total</td>
+    <td style="font-weight:700">${totA}</td>
+    <td style="font-weight:700">${totB}</td>
+    <td class="mom-diff ${cls}" style="font-size:13px">${diff>0?'+':''}${diff} <span style="font-size:10px;opacity:.7">(${diffPct}%)</span></td>
+  </tr></tbody>`;
+  document.getElementById('momTable').innerHTML = tableHTML;
+}
+
+// ── LIGHTBOX ───────────────────────────────────────────────────────────────
+function openLightbox(src, sku) {
+  document.getElementById('lbImg').src = src;
+  document.getElementById('lbSku').textContent = sku;
+  document.getElementById('lightbox').classList.add('open');
+}
+function closeLightbox() {
+  document.getElementById('lightbox').classList.remove('open');
+}
+document.addEventListener('keydown', e => { if(e.key==='Escape') closeLightbox(); });
+
+// ── CUSTOMER MIX ────────────────────────────────────────────────────────────
+function renderCustomerMix(d) {
+  const m = d.customerMix;
+  if (!m || !m.total) return;
+  const {count, srp, total} = m;
+  const fmtSRP = v => v>=1000000 ? '₱'+( v/1000000).toFixed(1)+'M' : '₱'+(v/1000).toFixed(0)+'K';
+  const mx = Math.max(count.dave, count.paulo, count.eduardo, 1);
+
+  document.getElementById('mixChip').textContent = total.toLocaleString()+' sales';
+  document.getElementById('mixSub').textContent = 'Based on SRP and collection · '+
+    (ALL_YM[sMin]?ymLong(ALL_YM[sMin]):'')+(ALL_YM[sMax]?' – '+ymLong(ALL_YM[sMax]):'');
+
+  [['D','dave'],['P','paulo'],['E','eduardo']].forEach(([k,seg])=>{
+    const n = count[seg], pct = total ? Math.round(100*n/total) : 0;
+    document.getElementById('mx'+k).textContent = n.toLocaleString();
+    document.getElementById('mx'+k+'p').textContent = pct+'% of sales';
+    document.getElementById('mx'+k+'s').textContent = 'Est. SRP: '+fmtSRP(srp[seg]);
+    document.getElementById('mx'+k+'b').style.width = Math.round(n/mx*100)+'%';
+  });
+}
+
+// ── REORDER ENGINE ──────────────────────────────────────────────────────────
+// Returns the last 3 complete months (YYYY-MM strings) relative to latest data
+function getLast3Months() {
+  if (!ALL_YM.length) return [];
+  const last = ALL_YM[ALL_YM.length - 1];
+  const [ly, lm] = last.split('-').map(Number);
+  const months = [];
+  for (let i = 2; i >= 0; i--) {
+    let y = ly, m = lm - i;
+    if (m <= 0) { y--; m += 12; }
+    const key = `${y}-${String(m).padStart(2,'0')}`;
+    if (ALL_YM.includes(key)) months.push(key);
+  }
+  return months;
+}
+
+function getSalesForMonth(ym) {
+  const [y,m] = ym.split('-').map(Number);
+  const tsFrom = new Date(y,m-1,1).getTime();
+  const tsTo   = new Date(y,m,0,23,59,59).getTime();
+  return RAW.filter(r => r.ts >= tsFrom && r.ts <= tsTo);
+}
+
+function trendLabel(m1, m2, m3) {
+  // m1=oldest, m3=newest counts
+  if (m1===0 && m2===0 && m3===0) return {label:'No data', cls:'neu'};
+  if (m3 > m2 && m2 > m1) return {label:'↑ Accelerating', cls:'pos'};
+  if (m3 > m2 || m3 > m1) return {label:'↑ Growing', cls:'pos'};
+  if (m3 < m2 && m2 < m1) return {label:'↓ Declining', cls:'neg'};
+  if (m3 < m2 || m3 < m1) return {label:'↓ Softening', cls:'neg'};
+  return {label:'→ Stable', cls:'neu'};
+}
+
+function renderInsights(d) {
+  const months = getLast3Months();
+  // Build per-SKU count for each of last 3 months
+  const skuByMonth = {}; // sku → [m1count, m2count, m3count]
+  months.forEach((ym, i) => {
+    const sales = getSalesForMonth(ym);
+    sales.forEach(r => {
+      if (!skuByMonth[r.sku]) skuByMonth[r.sku] = [0,0,0];
+      skuByMonth[r.sku][i]++;
+    });
+  });
+
+  // Score each SKU: weighted sum (m3×3 + m2×2 + m1×1) and must have stock=0 or low stock
+  const scored = Object.entries(skuByMonth)
+    .map(([sku, [m1,m2,m3]]) => {
+      const info = PRICE[sku] || {};
+      const vcode = VCODE[sku] || null;
+      const stock = info.stock ?? 999;
+      const totalSold = m1+m2+m3;
+      const score = m3*3 + m2*2 + m1*1; // recent months weighted more
+      const trend = trendLabel(m1,m2,m3);
+      const urgency = stock === 0 ? 3 : stock <= 3 ? 2 : totalSold >= 10 ? 1 : 0;
+      return { sku, m1, m2, m3, totalSold, score, trend, stock, urgency,
+               collection: info.c||'—', srp: info.srp||0, vcode };
+    })
+    .filter(r => r.totalSold > 0 && REORDER_OK.has(r.vcode))
+    // Sort: urgency first (low/no stock fast-movers), then score
+    .sort((a,b) => (b.urgency - a.urgency) || (b.score - a.score));
+
+  const top5 = scored.slice(0, 5);
+  const mLabels = months.map(ym => MN[parseInt(ym.split('-')[1])-1]);
+
+  // Update chip
+  document.getElementById('reorderChip').textContent = `${top5.length} SKUs`;
+
+  // Date subtitle
+  if (months.length) {
+    document.getElementById('insightDate').textContent =
+      `3-month trend: ${mLabels[0]||'—'} → ${mLabels[mLabels.length-1]||'—'}`;
+  }
+
+  if (!top5.length) {
+    const filtered = Object.entries(skuByMonth).filter(([,c])=>c[0]+c[1]+c[2]>0);
+    const blocked  = filtered.filter(([s])=>!REORDER_OK.has(VCODE[s])).length;
+    document.getElementById('insightList').innerHTML = `
+      <div style="padding:20px;text-align:center">
+        <div style="font-size:28px;margin-bottom:8px">✅</div>
+        <div style="font-family:var(--font);font-size:13px;font-weight:600;color:var(--text);margin-bottom:4px">No Active References Need Reordering</div>
+        <div style="font-size:12px;color:var(--text2)">
+          ${blocked > 0 ? `${blocked} sold SKU${blocked>1?'s':''} excluded (V3–V7 discontinued/archived).` : 'Adjust the date range to see recommendations.'}
+        </div>
+      </div>`;
+    return;
+  }
+
+  document.getElementById('insightList').innerHTML = top5.map((r, i) => {
+    const stockCls = r.stock === 0 ? 'out' : r.stock <= 3 ? 'low' : 'in';
+    const stockLbl = r.stock === 0 ? 'Out of stock' : r.stock <= 3 ? `${r.stock} left` : `${r.stock} in stock`;
+
+    // Justification sentence
+    let justification = '';
+    if (r.urgency >= 2 && r.m3 > 0) {
+      justification = `Sold <b>${r.m3}</b> units in ${mLabels[2]||'the latest month'} with <b>${stockLbl.toLowerCase()}</b> — immediate replenishment recommended.`;
+    } else if (r.trend.label.includes('Accel')) {
+      justification = `Accelerating demand: <b>${r.m1}→${r.m2}→${r.m3}</b> units over 3 months. Stock before demand outpaces supply.`;
+    } else if (r.trend.label.includes('Grow')) {
+      justification = `Growing trend over 3 months (<b>${r.m1}→${r.m2}→${r.m3}</b> units). Reorder to maintain floor availability.`;
+    } else if (r.trend.label.includes('Stable')) {
+      justification = `Consistently selling (<b>${r.m1}, ${r.m2}, ${r.m3}</b> units). Steady reorder cycle recommended to avoid gaps.`;
+    } else if (r.trend.label.includes('Soft')) {
+      justification = `Softening but still active (<b>${r.m1}→${r.m2}→${r.m3}</b>). Reorder conservatively; monitor next month.`;
+    } else {
+      justification = `Sold <b>${r.totalSold}</b> units over 3 months. Ensure floor stock is replenished.`;
+    }
+
+    const urgencyTag = r.urgency === 3
+      ? '<span class="insight-tag urgent">Urgent</span>'
+      : r.urgency === 2
+      ? '<span class="insight-tag watch">Low Stock</span>'
+      : '<span class="insight-tag opportunity">Reorder</span>';
+
+    return `
+    <div class="insight-item">
+      <div class="insight-icon ${r.urgency>=2?'red':r.trend.cls==='pos'?'green':'amber'}" style="font-family:var(--font);font-size:13px;font-weight:700;color:var(--text2)">${i+1}</div>
+      <div class="insight-body" style="flex:1;min-width:0">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:3px">
+          <div class="insight-title" style="flex:1">${r.sku}</div>
+          <span style="font-size:10px;font-weight:700;font-family:var(--font);padding:1px 6px;border-radius:3px;background:rgba(0,107,69,0.1);color:var(--gold);border:1px solid var(--borderg);flex-shrink:0">${r.vcode||'—'}</span>
+          <span class="watch-stk ${stockCls}" style="font-size:10px;flex-shrink:0">${stockLbl}</span>
+        </div>
+        <div style="display:flex;gap:12px;margin-bottom:5px">
+          <div style="font-size:11px;color:var(--text3);font-family:var(--font)">${r.collection}</div>
+          ${r.srp?`<div style="font-size:11px;font-weight:600;color:var(--gold);font-family:var(--font)">₱${r.srp.toLocaleString()}</div>`:''}
+          <div style="font-size:11px;color:var(--text2);font-family:var(--font)">${mLabels[0]||'M1'}: <b>${r.m1}</b> · ${mLabels[1]||'M2'}: <b>${r.m2}</b> · ${mLabels[2]||'M3'}: <b>${r.m3}</b></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:5px">
+          <div class="rtrack" style="flex:1;height:4px;background:var(--border);border-radius:2px">
+            <div class="rfill" style="width:${Math.min(100,Math.round(r.score/scored[0].score*100))}%;height:4px;background:linear-gradient(90deg,var(--gold2),var(--gold));border-radius:2px"></div>
+          </div>
+          <span class="mom-diff ${r.trend.cls}" style="font-size:10.5px;white-space:nowrap">${r.trend.label}</span>
+        </div>
+        <div class="insight-desc">${justification}</div>
+        ${urgencyTag}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── SUPABASE SYNC ──────────────────────────────────────────────────────────
+const SB_URL = 'https://zgecpvjaysowfmuqobtb.supabase.co';
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpnZWNwdmpheXNvd2ZtdXFvYnRiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM4NzY4MTQsImV4cCI6MjA4OTQ1MjgxNH0.sMMQA3MesnoeCBaJp9BnX1DZQ-HKnrrsPqPX0GuBo9I';
+const SB_HEADERS = {
+  'apikey': SB_KEY,
+  'Authorization': 'Bearer ' + SB_KEY,
+  'Content-Type': 'application/json',
+  'Prefer': 'return=minimal'
+};
+
+function setBadge(state, text) {
+  const badge = document.getElementById('savedBadge');
+  const dot   = badge.querySelector('.saved-dot');
+  const label = document.getElementById('savedBadgeText');
+  dot.className = 'saved-dot' + (state === 'syncing' ? ' syncing' : state === 'error' ? ' error' : '');
+  label.textContent = text;
+  badge.classList.add('visible');
+}
+
+async function supabaseGet() {
+  try {
+    const r = await fetch(SB_URL + '/rest/v1/sales_data?id=eq.1&select=raw,rets,updated_at', {
+      headers: SB_HEADERS
+    });
+    if (!r.ok) return null;
+    const rows = await r.json();
+    return rows && rows.length ? rows[0] : null;
+  } catch(e) { return null; }
+}
+
+async function supabaseSave(raw, rets) {
+  setBadge('syncing', 'Saving to cloud…');
+  try {
+    const r = await fetch(SB_URL + '/rest/v1/sales_data?id=eq.1', {
+      method: 'PATCH',
+      headers: SB_HEADERS,
+      body: JSON.stringify({ raw, rets, updated_at: new Date().toISOString() })
+    });
+    if (r.ok) {
+      const dt = new Date().toLocaleString('en-PH', {dateStyle:'medium', timeStyle:'short'});
+      localStorage.setItem('th_raw',  JSON.stringify(raw));
+      localStorage.setItem('th_rets', JSON.stringify(rets));
+      localStorage.setItem('th_saved_date', dt);
+      setBadge('ok', '☁ Synced · ' + dt);
+    } else {
+      setBadge('error', '⚠ Sync failed');
+    }
+  } catch(e) {
+    setBadge('error', '⚠ No connection');
+  }
+}
+
+async function loadFromSupabase() {
+  setBadge('syncing', 'Loading cloud data…');
+  const row = await supabaseGet();
+  if (row && row.raw && row.raw.length > 0) {
+    const dt = row.updated_at
+      ? new Date(row.updated_at).toLocaleString('en-PH', {dateStyle:'medium', timeStyle:'short'})
+      : '';
+    // Cache locally for offline use
+    localStorage.setItem('th_raw',  JSON.stringify(row.raw));
+    localStorage.setItem('th_rets', JSON.stringify(row.rets || []));
+    localStorage.setItem('th_saved_date', dt);
+    setBadge('ok', '☁ Cloud data · ' + dt);
+    return { raw: row.raw, rets: row.rets || [] };
+  }
+  return null;
+}
+
+function updateSavedBadge(hasSaved) {
+  if (!hasSaved) {
+    const badge = document.getElementById('savedBadge');
+    if (badge) badge.classList.remove('visible');
+  }
+}
+
+function clearSavedData() {
+  if (!confirm('Reset to embedded default data and clear cloud data?')) return;
+  // Wipe Supabase
+  fetch(SB_URL + '/rest/v1/sales_data?id=eq.1', {
+    method: 'PATCH',
+    headers: SB_HEADERS,
+    body: JSON.stringify({ raw: [], rets: [], updated_at: new Date().toISOString() })
+  }).catch(()=>{});
+  // Wipe localStorage
+  try {
+    localStorage.removeItem('th_raw');
+    localStorage.removeItem('th_rets');
+    localStorage.removeItem('th_saved_date');
+  } catch(e) {}
+  location.reload();
+}
+
+// ── EXCLUSION TOGGLE WIRE ───────────────────────────────────────────────────
+(function() {
+  const cb    = document.getElementById('exclBulk');
+  const label = document.getElementById('exclToggle');
+  if (!cb) return;
+  cb.addEventListener('change', function() {
+    EXCL_BULK = this.checked;
+    label.classList.toggle('active', this.checked);
+    refreshAll();
+  });
+})();
+
+// ── CSV LOAD ───────────────────────────────────────────────────────────────
+function loadRows(rows) {
+  RAW=[]; RAW_RETS=[];
+  // Parse returns with timestamps so we can filter by period
+  for(const r of rows.filter(r=>r['Event_Type']==='Return')){
+    const ds=r['Warranty_StartDate'];
+    if(!ds||ds==='0001-01-01 00:00:00') continue;
+    try{ const dt=new Date(ds); if(!isNaN(dt)) RAW_RETS.push(dt.getTime()); }catch(e){}
+  }
+  for(const r of rows.filter(r=>r['Event_Type']==='Sales')){
+    const ds = r['Warranty_StartDate'];
+    if(!ds||ds==='0001-01-01 00:00:00') continue;
+    try{
+      const dt=new Date(ds); if(isNaN(dt)) continue;
+      const y=dt.getFullYear(), m=String(dt.getMonth()+1).padStart(2,'0');
+      const ym=`${y}-${m}`;
+      const raw=r['Retailer']||'';
+      const storeRaw=raw.includes(' - ')?raw.split(' - ').slice(1).join(' - '):raw;
+      const store=STORE_NAMES[storeRaw]||storeRaw;
+      // Seller display name corrections per store
+      const sellerRaw = r['Seller_Name']||'Unknown';
+      const seller = SELLER_NAMES[store+':'+sellerRaw] || SELLER_NAMES[sellerRaw] || sellerRaw;
+      RAW.push({ym,ts:dt.getTime(),dateStr:`${MN[dt.getMonth()]} ${String(dt.getDate()).padStart(2,'0')}, ${y}`,
+        seller, store, sku:r['Product_Sku']||'Unknown',
+        serial:r['Product_SerialNumber']?.trim()||'', ext:!!(r['WarrantyExtension_StartDate']||'').trim()});
+    }catch(e){}
+  }
+  RAW.sort((a,b)=>a.ts-b.ts);
+  ALL_YM=Array.from(new Set(RAW.map(r=>r.ym))).sort();
+  const mx=ALL_YM.length-1;
+  elMin.max=elMax.max=mx;
+  // Default to current month
+  { const now=new Date(); const curYm=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
+    let ci=ALL_YM.lastIndexOf(curYm); if(ci<0) ci=mx;
+    sMin=ci; sMax=ci; }
+  elMin.value=sMin; elMax.value=sMax;
+  const lat=RAW[RAW.length-1];
+  if(lat) document.getElementById('latestDate').textContent=lat.dateStr;
+  document.querySelectorAll('.pst').forEach(b=>b.classList.toggle('on',b.dataset.p==='all'));
+  if(cM){cM.destroy();cM=null;} if(cD){cD.destroy();cD=null;} if(cY){cY.destroy();cY=null;}
+  if(cW){cW.destroy();cW=null;} if(cMoM){cMoM.destroy();cMoM=null;}
+  // Save to Supabase (shared cloud) + localStorage (offline cache)
+  supabaseSave(RAW, RAW_RETS);
+  buildMonthDropdowns(); syncMonthDropdowns(); syncDateInputs();
+  buildMoMSelectors();
+  updateSlider(); refreshAll();
+}
+
+// ── FILE INPUT ─────────────────────────────────────────────────────────────
+function handleFile(f){
+  const rd=new FileReader();
+  rd.onload=ev=>{try{const r=Papa.parse(ev.target.result,{header:true,delimiter:';',skipEmptyLines:true});loadRows(r.data);}catch(e){alert('Parse error: '+e.message);}};
+  rd.readAsText(f);
+}
+document.getElementById('csvInput').addEventListener('change',e=>{if(e.target.files[0])handleFile(e.target.files[0]);});
+const ub=document.querySelector('.upload-btn');
+['dragenter','dragover'].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();ub.style.background='rgba(0,107,69,.1)';}));
+['dragleave','drop'].forEach(ev=>document.addEventListener(ev,()=>{ub.style.background='';}));
+document.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f&&f.name.endsWith('.csv'))handleFile(f);});
+
+// ── STARTUP: Supabase → localStorage cache → embedded ────────────────────────
+function applyData(raw, rets) {
+  RAW = raw; RAW_RETS = rets;
+  RAW.sort((a,b)=>a.ts-b.ts);
+  ALL_YM = Array.from(new Set(RAW.map(r=>r.ym))).sort();
+  const mx = ALL_YM.length-1;
+  elMin.max=elMax.max=mx;
+  // Default to current month
+  { const now=new Date(); const curYm=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
+    let ci=ALL_YM.lastIndexOf(curYm); if(ci<0) ci=mx;
+    sMin=ci; sMax=ci; }
+  elMin.value=sMin; elMax.value=sMax;
+  const lat = RAW[RAW.length-1];
+  if(lat) document.getElementById('latestDate').textContent = lat.dateStr;
+  if(cM){cM.destroy();cM=null;} if(cD){cD.destroy();cD=null;}
+  if(cY){cY.destroy();cY=null;} if(cW){cW.destroy();cW=null;}
+  if(cMoM){cMoM.destroy();cMoM=null;}
+  buildMonthDropdowns(); syncMonthDropdowns(); syncDateInputs();
+  buildMoMSelectors();
+  updateSlider(); refreshAll();
+}
+
+// Step 1: paint immediately from localStorage cache (instant load)
+(function(){
+  try {
+    const saved    = localStorage.getItem('th_raw');
+    const savedRets = localStorage.getItem('th_rets');
+    const dt       = localStorage.getItem('th_saved_date') || '';
+    if (saved && savedRets) {
+      applyData(JSON.parse(saved), JSON.parse(savedRets));
+      setBadge('syncing', '☁ Checking for updates…');
+    }
+  } catch(e) {}
+})();
+
+// Step 2: fetch latest from Supabase in background and refresh if newer
+loadFromSupabase().then(result => {
+  if (result && result.raw && result.raw.length > 0) {
+    applyData(result.raw, result.rets);
+  } else if (!localStorage.getItem('th_raw')) {
+    // No cloud data and no cache — embedded data will load below
+    setBadge('ok', '');
+    document.getElementById('savedBadge').classList.remove('visible');
+  }
+});
+
+
+  RAW.sort((a,b)=>a.ts-b.ts);
+  ALL_YM = Array.from(new Set(RAW.map(r=>r.ym))).sort();
+  const mx = ALL_YM.length-1;
+  elMin.max=elMax.max=mx;
+  // Default to current month
+  { const now=new Date(); const curYm=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
+    let ci=ALL_YM.lastIndexOf(curYm); if(ci<0) ci=mx;
+    sMin=ci; sMax=ci; }
+  elMin.value=sMin; elMax.value=sMax;
+  document.getElementById('latestDate').textContent='Mar 16, 2026';
+  buildMonthDropdowns(); syncMonthDropdowns(); syncDateInputs();
+  buildMoMSelectors();
+  updateSlider(); refreshAll();
+})();
+// ── PAGE TAB SWITCHING ──────────────────────────────────────────────────────
+(function() {
+  const tabs  = document.querySelectorAll('.ptab');
+  const panes = document.querySelectorAll('.tab-pane');
+
+  function switchTab(id) {
+    tabs.forEach(t  => t.classList.toggle('on', t.dataset.tab === id));
+    panes.forEach(p => p.classList.toggle('active', p.id === 'tab-' + id));
+    // Charts need resize when shown for the first time (hidden canvases have 0 size)
+    setTimeout(() => {
+      [cM, cD, cY, cW, cMoM].forEach(c => { if(c) c.resize(); });
+    }, 10);
+    window.scrollTo(0, 0);
+  }
+
+  tabs.forEach(t => t.addEventListener('click', () => switchTab(t.dataset.tab)));
+})();
+
+// ── INVENTORY STATE ────────────────────────────────────────────────────────
+let INV = []; // parsed inventory rows
+
+// ── SUPABASE INVENTORY SAVE / LOAD ─────────────────────────────────────────
+async function supabaseSaveInv(rows) {
+  setBadge('syncing', 'Saving inventory…');
+  try {
+    const r = await fetch(SB_URL + '/rest/v1/inventory_data?id=eq.1', {
+      method: 'PATCH',
+      headers: SB_HEADERS,
+      body: JSON.stringify({ rows, updated_at: new Date().toISOString() })
+    });
+    if (r.ok) {
+      localStorage.setItem('th_inv', JSON.stringify(rows));
+      localStorage.setItem('th_inv_date', new Date().toLocaleString('en-PH',{dateStyle:'medium',timeStyle:'short'}));
+      setBadge('ok', '☁ Inventory synced');
+    } else { setBadge('error', '⚠ Inventory sync failed'); }
+  } catch(e) { setBadge('error', '⚠ No connection'); }
+}
+
+async function loadInvFromSupabase() {
+  try {
+    const r = await fetch(SB_URL + '/rest/v1/inventory_data?id=eq.1&select=rows,updated_at', { headers: SB_HEADERS });
+    if (!r.ok) return null;
+    const data = await r.json();
+    if (data && data[0] && data[0].rows && data[0].rows.length > 0) {
+      const dt = data[0].updated_at ? new Date(data[0].updated_at).toLocaleString('en-PH',{dateStyle:'medium',timeStyle:'short'}) : '';
+      localStorage.setItem('th_inv', JSON.stringify(data[0].rows));
+      localStorage.setItem('th_inv_date', dt);
+      return data[0].rows;
+    }
+  } catch(e) {}
+  return null;
+}
+
+// ── PARSE INVENTORY XLSX ───────────────────────────────────────────────────
+function handleInvFile(f) {
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const wb = XLSX.read(ev.target.result, { type: 'array' });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const raw = XLSX.utils.sheet_to_json(ws, { header: 1, defval: null });
+      // Row 0 = headers, data from row 1
+      const parsed = [];
+      for (let i = 1; i < raw.length; i++) {
+        const r = raw[i];
+        if (!r[2]) continue; // skip if no reference/SKU
+        parsed.push({
+          collection: r[0] || '',
+          size:       r[1] || '',
+          sku:        String(r[2]).trim(),
+          srp:        r[3] || 0,
+          pctInc:     r[4] || 0,
+          sellThru:   r[5] || 0,
+          top20:      r[6] === '*' || r[6] === '**',
+          special:    r[7] === '*' || r[7] === '**',
+          multi:      r[8] === '***' || r[8] === '**',
+          warehouse:  Number(r[9]) || 0,
+          podium:     Number(r[10]) || 0,
+          solaire:    Number(r[11]) || 0,
+          bgc:        Number(r[12]) || 0,
+          shangri:    Number(r[13]) || 0,
+          okada:      Number(r[14]) || 0,
+          posTotal:   Number(r[15]) || 0,
+          total:      Number(r[16]) || 0,
+        });
+      }
+      INV = parsed;
+      renderInventory();
+      supabaseSaveInv(parsed);
+    } catch(e) { alert('Error parsing inventory: ' + e.message); }
+  };
+  reader.readAsArrayBuffer(f);
+}
+
+document.getElementById('invInput').addEventListener('change', e => {
+  if (e.target.files[0]) handleInvFile(e.target.files[0]);
+});
+
+// ── RENDER INVENTORY TAB ───────────────────────────────────────────────────
+function renderInventory() {
+  if (!INV || INV.length === 0) {
+    document.getElementById('invEmpty').style.display = '';
+    document.getElementById('invContent').style.display = 'none';
+    return;
+  }
+  document.getElementById('invEmpty').style.display = 'none';
+  document.getElementById('invContent').style.display = '';
+
+  // Populate collection filter
+  const sel = document.getElementById('invColFilter');
+  const curCol = sel.value;
+  const cols = [...new Set(INV.map(r => r.collection).filter(Boolean))].sort();
+  sel.innerHTML = '<option value="">All Collections</option>' + cols.map(c => `<option value="${c}"${c===curCol?' selected':''}>${c}</option>`).join('');
+
+  _renderInvTable();
+}
+
+function _renderInvTable() {
+  const colFilter = document.getElementById('invColFilter').value;
+  const search = (document.getElementById('invSearch').value || '').toLowerCase();
+
+  let rows = INV;
+  if (colFilter) rows = rows.filter(r => r.collection === colFilter);
+  if (search) rows = rows.filter(r => r.sku.toLowerCase().includes(search) || r.collection.toLowerCase().includes(search));
+
+  // KPIs
+  const totalUnits = rows.reduce((s, r) => s + r.total, 0);
+  const totalSkus = rows.length;
+  const outOfStock = rows.filter(r => r.total === 0).length;
+  const lowStock = rows.filter(r => r.total > 0 && r.total <= 2).length;
+  document.getElementById('invKpis').innerHTML = `
+    <div class="card inv-kpi"><div class="inv-kpi-val">${totalSkus}</div><div class="inv-kpi-lbl">SKUs Tracked</div></div>
+    <div class="card inv-kpi"><div class="inv-kpi-val">${totalUnits.toLocaleString()}</div><div class="inv-kpi-lbl">Total Units in Stock</div></div>
+    <div class="card inv-kpi"><div class="inv-kpi-val" style="color:${outOfStock>0?'#c0392b':'var(--gold)'}">${outOfStock}</div><div class="inv-kpi-lbl">Out of Stock SKUs</div></div>`;
+
+  document.getElementById('invCount').textContent = `${rows.length} SKUs`;
+
+  // Stock cell helper
+  const sc = v => {
+    const n = Number(v)||0;
+    const cls = n === 0 ? 'stock-zero' : n <= 2 ? 'stock-low' : 'stock-ok';
+    return `<span class="${cls}">${n}</span>`;
+  };
+
+  // Head — thumbnail column + all data columns
+  document.getElementById('invHead').innerHTML = '<tr>' +
+    '<th style="width:54px"></th>' +
+    '<th>Collection</th><th>Reference</th><th>SRP</th>' +
+    '<th title="6750 Warehouse">WH</th>' +
+    '<th>Podium</th><th>Solaire</th><th>BGC</th><th>Shangri-La</th><th>Okada</th>' +
+    '<th>POS Total</th><th>Grand Total</th><th>Flags</th>' +
+    '</tr>';
+
+  // Column totals
+  const tot = (key) => rows.reduce((s,r) => s + (Number(r[key])||0), 0);
+  const tWH=tot('warehouse'), tPod=tot('podium'), tSol=tot('solaire');
+  const tBGC=tot('bgc'), tSha=tot('shangri'), tOka=tot('okada');
+  const tPos=tot('posTotal'), tGrand=tot('total');
+
+  // Build body rows via DOM for safety (no quote-escaping nightmares)
+  const fmt = n => n ? '\u20B1' + Number(n).toLocaleString() : '\u2014';
+  const tbody = document.getElementById('invBody');
+  tbody.innerHTML = '';
+
+  rows.forEach(r => {
+    const tr = document.createElement('tr');
+
+    // Thumbnail cell
+    const tdThumb = document.createElement('td');
+    tdThumb.style.cssText = 'padding:4px 6px;text-align:center;vertical-align:middle';
+    const thumbDiv = document.createElement('div');
+    thumbDiv.className = 'inv-thumb';
+    const img = document.createElement('img');
+    img.src = watchImgUrl(r.sku);
+    img.alt = r.sku;
+    img.style.cssText = 'max-width:44px;max-height:44px;object-fit:contain;display:block';
+    const skuCapture = r.sku;
+    img.addEventListener('error', function() {
+      thumbDiv.innerHTML = '<svg viewBox="0 0 44 44" fill="none" style="width:36px;height:36px"><circle cx="22" cy="22" r="16" stroke="#999" stroke-width="1.5"/><circle cx="22" cy="22" r="9" stroke="#ccc" stroke-width="1"/><line x1="22" y1="8" x2="22" y2="13" stroke="#999" stroke-width="1.5" stroke-linecap="round"/><line x1="22" y1="31" x2="22" y2="36" stroke="#999" stroke-width="1.5" stroke-linecap="round"/><line x1="8" y1="22" x2="13" y2="22" stroke="#999" stroke-width="1.5" stroke-linecap="round"/><line x1="31" y1="22" x2="36" y2="22" stroke="#999" stroke-width="1.5" stroke-linecap="round"/><line x1="22" y1="22" x2="22" y2="16" stroke="#666" stroke-width="1.5" stroke-linecap="round"/><line x1="22" y1="22" x2="27" y2="22" stroke="#666" stroke-width="1" stroke-linecap="round"/><circle cx="22" cy="22" r="1.5" fill="#666"/></svg>';
+      thumbDiv.style.cursor = 'default';
+    });
+    thumbDiv.appendChild(img);
+    thumbDiv.addEventListener('click', function() {
+      if (img.complete && img.naturalWidth > 0) openLightbox(img.src, skuCapture);
+    });
+    tdThumb.appendChild(thumbDiv);
+    tr.appendChild(tdThumb);
+
+    // Text / badge cells via innerHTML
+    tr.insertAdjacentHTML('beforeend',
+      '<td class="inv-col">' + r.collection + '</td>' +
+      '<td class="inv-sku">' + r.sku + '</td>' +
+      '<td style="white-space:nowrap">' + fmt(r.srp) + '</td>' +
+      '<td>' + sc(r.warehouse) + '</td>' +
+      '<td>' + sc(r.podium) + '</td>' +
+      '<td>' + sc(r.solaire) + '</td>' +
+      '<td>' + sc(r.bgc) + '</td>' +
+      '<td>' + sc(r.shangri) + '</td>' +
+      '<td>' + sc(r.okada) + '</td>' +
+      '<td>' + sc(r.posTotal) + '</td>' +
+      '<td><span class="stock-total" style="color:' + (r.total===0?'#c0392b':r.total<=2?'#856404':'var(--text)') + '">' + r.total + '</span></td>' +
+      '<td>' + (r.top20?'<span class="inv-flag flag-top20">Top 20</span>':'') + (r.special?'<span class="inv-flag flag-special">Special</span>':'') + (r.multi?'<span class="inv-flag flag-multi">Multi</span>':'') + '</td>'
+    );
+    tbody.appendChild(tr);
+  });
+
+  // Totals footer row
+  const tfoot = document.createElement('tr');
+  tfoot.insertAdjacentHTML('beforeend',
+    '<td style="border-top:2px solid var(--border);background:var(--bg3)"></td>' +
+    '<td colspan="3" style="font-weight:700;font-size:11px;color:var(--text3);letter-spacing:.04em;text-transform:uppercase;border-top:2px solid var(--border);background:var(--bg3)">TOTALS (' + rows.length + ' SKUs)</td>' +
+    [tWH,tPod,tSol,tBGC,tSha,tOka,tPos].map(n => '<td style="font-weight:700;font-size:13px;text-align:center;border-top:2px solid var(--border);background:var(--bg3)">' + n + '</td>').join('') +
+    '<td style="font-weight:800;font-size:15px;color:var(--gold);text-align:center;border-top:2px solid var(--border);background:var(--bg3)">' + tGrand + '</td>' +
+    '<td style="border-top:2px solid var(--border);background:var(--bg3)"></td>'
+  );
+  tbody.appendChild(tfoot);
+}
+
+
+function openInvThumb(src, sku) {
+  if (!src || src.includes('watch_images/undefined')) return;
+  openLightbox(src, sku);
+}
+
+// ── EXPORT INVENTORY TO XLS ────────────────────────────────────────────────
+function exportInvXLS() {
+  if (!INV || INV.length === 0) { alert('No inventory data loaded.'); return; }
+
+  const colFilter = document.getElementById('invColFilter').value;
+  const search = (document.getElementById('invSearch').value || '').toLowerCase();
+  let rows = INV;
+  if (colFilter) rows = rows.filter(r => r.collection === colFilter);
+  if (search) rows = rows.filter(r => r.sku.toLowerCase().includes(search) || r.collection.toLowerCase().includes(search));
+
+  // Build worksheet data with headers
+  const headers = [
+    'Collection', 'Case Size (mm)', 'Reference', 'New SRP (Jan 2026)',
+    '% Increase', 'Sell Through Month',
+    'Top 20 SKU', 'Special / Limited', 'For Multiple Stocking',
+    'Warehouse', 'Podium', 'Solaire', 'Watch House BGC',
+    'Shangri-La', 'Okada', 'POS Total', 'Grand Total'
+  ];
+
+  const wsData = [headers];
+  rows.forEach(r => {
+    wsData.push([
+      r.collection, r.size, r.sku, r.srp,
+      r.pctInc ? parseFloat((r.pctInc * 100).toFixed(2)) : '',
+      r.sellThru,
+      r.top20 ? '*' : '', r.special ? '*' : '', r.multi ? '***' : '',
+      r.warehouse, r.podium, r.solaire, r.bgc,
+      r.shangri, r.okada, r.posTotal, r.total
+    ]);
+  });
+
+  // Totals row
+  const tot = key => rows.reduce((s,r) => s + (Number(r[key])||0), 0);
+  wsData.push([
+    'TOTALS', '', `${rows.length} SKUs`, '', '', '', '', '', '',
+    tot('warehouse'), tot('podium'), tot('solaire'), tot('bgc'),
+    tot('shangri'), tot('okada'), tot('posTotal'), tot('total')
+  ]);
+
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet(wsData);
+
+  // Column widths
+  ws['!cols'] = [
+    {wch:18},{wch:12},{wch:20},{wch:18},{wch:10},{wch:16},
+    {wch:10},{wch:12},{wch:16},
+    {wch:10},{wch:9},{wch:9},{wch:14},{wch:12},{wch:8},{wch:10},{wch:12}
+  ];
+
+  XLSX.utils.book_append_sheet(wb, ws, 'Inventory');
+  const label = colFilter ? colFilter.replace(/\s+/g,'_') : 'All';
+  const today = new Date().toISOString().slice(0,10);
+  XLSX.writeFile(wb, `TagHeuer_Inventory_${label}_${today}.xlsx`);
+}
+
+// Filter listeners
+document.getElementById('invColFilter')?.addEventListener('change', _renderInvTable);
+document.getElementById('invSearch')?.addEventListener('input', _renderInvTable);
+
+// ── LOAD INVENTORY ON STARTUP ──────────────────────────────────────────────
+(async function() {
+  // Try localStorage first
+  try {
+    const saved = localStorage.getItem('th_inv');
+    if (saved) { INV = JSON.parse(saved); renderInventory(); }
+  } catch(e) {}
+  // Then try Supabase
+  const cloud = await loadInvFromSupabase();
+  if (cloud) { INV = cloud; renderInventory(); }
+})();
+
+</script>
